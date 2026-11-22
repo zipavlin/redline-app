@@ -8,7 +8,8 @@
  * edit report/comment bodies in place (author-only) on both surfaces.
  *
  * The model is internal: the component is seeded from `initial` on mount and
- * reports the result via `save(html)` - the host owns the mutation.
+ * reports the result via `save(html)` - the host owns the mutation. Hosts may fill
+ * the optional `data` slot to render per-type edit cards between editor and actions.
  */
 import { computed, ref } from 'vue'
 import Editor from '@/components/shared/ui/Editor.vue'
@@ -64,7 +65,11 @@ function onCancel() {
                 :loading="loading"
                 @submit="onSave"
             />
+
+            <slot name="data" />
+
             <USeparator />
+
             <div class="flex justify-between gap-2 -mx-1.5">
                 <UButton
                     size="xs"

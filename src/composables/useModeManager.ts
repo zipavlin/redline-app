@@ -76,6 +76,7 @@ export function useModeManager(resolveOverlay: () => OverlayEls | null) {
     }
 
     function exitCurrentMode() {
+        store.highlightIntent = false
         if (store.mode === 'pin') {
             _exitPin()
         } else if (store.mode !== null) {
@@ -109,7 +110,7 @@ export function useModeManager(resolveOverlay: () => OverlayEls | null) {
         store.report.pending = null
     }
 
-    return { activatePin, activateAnnotation, activateVideo, exitCurrentMode, destroy, pausePinHighlight, resumePinHighlight }
+    return { activatePin, activateAnnotation, activateVideo, exitCurrentMode, ensureAuth: _ensureAuth, destroy, pausePinHighlight, resumePinHighlight }
 }
 
 /** Mode controls provided by the widget root and injected by the toolbar. */

@@ -2,6 +2,17 @@
 
 ## Added
 
+- **Highlight a text change** - in a report, type `/` and pick Highlight: a
+  quote block appears asking you to select text on the page, and the text you
+  select fills it in. Alt+H does the same straight from the page: the report
+  tool switches on, the pins step aside so the page is selectable, and the
+  composer opens with the quote already in place. Add as many quotes as the
+  report needs and write the proposed wording as normal text. A selection
+  outside the report you are writing about is refused with a message, and
+  Escape cancels the capture without closing the composer.
+- **Spot the quotes on a page** - the element-border toggle now also outlines
+  every quoted block in the report, and hovering a quote in the text outlines
+  just that one. It only draws over the page; the page itself is never changed.
 - **First-run walkthrough** - signed-in users get a short "Do you want a short
   walkthrough?" prompt the first time the widget loads, then a guided tour that
   highlights Pin a comment, the report filter and the account menu and carries
@@ -17,6 +28,11 @@
   on anytime. The switch only appears when the server can actually send mail,
   and if saving fails it snaps back with an error notice instead of silently
   lying about the state.
+
+## Fixed
+
+- **Formatting survives saving** - bold, italic, underline, strikethrough and
+  code now stay in place after a report is saved.
 
 # v0.2.1 (2026-11-02)
 

@@ -6,10 +6,11 @@
  * element built from the pin's page coordinates) plus the "cover-least side" math
  * (kept from the old useFloatingPosition) fed into the popover's `side`.
  */
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useStore } from '@/composables/useStore'
 import { usePinAnchor } from '@/composables/usePinAnchor'
 import { getFormattedDatetime, getRelativeTime } from '@/core/datetime'
+import { paintHighlightRanges, rangeForOccurrence, reportHighlightRanges } from '@/core/text-selection'
 import {type Status} from '@/domain/status'
 import { useReportPriorityMutation, useUpdateReportBodyMutation } from '@/resources/report/mutations'
 import { useMentionMemberSync } from '@/resources/report/mentions'
@@ -41,6 +42,8 @@ type DetailsPanel = 'browser' | 'screenshot' | 'video' | 'pagination' | 'comment
 const detailsPanel = ref<DetailsPanel>(null)
 const isElementBorderActive = ref(false)
 const elementBorderRect = ref<DOMRect | null>(null)
+let clearAllPaint: (() => void) | null = null
+let clearHoverPaint: (() => void) | null = null
 const isStatusLoading = ref(false)
 const isDeleteConfirmOpen = ref(false)
 const isDeleteLoading = ref(false)
@@ -143,6 +146,14 @@ const optionsItems = computed(() => {
 })
 
 // Watchers
+/** Same-id refreshes (status change, body save merge) must not wipe the edit draft or box. */
+watch(() => store.report.active?.id, () => {
+    isEditing.value = false
+    isElementBorderActive.value = false
+    elementBorderRect.value = null
+    clearReplayPaints()
+})
+
 watch(() => store.report.active, (report) => {
     if (!report) {
         detailsPanel.value = null
@@ -151,9 +162,6 @@ watch(() => store.report.active, (report) => {
         isDueOpen.value = false
         isPriorityOpen.value = false
         isStatusOpen.value = false
-        isEditing.value = false
-        isElementBorderActive.value = false
-        elementBorderRect.value = null
     }
 })
 
@@ -205,20 +213,64 @@ async function saveBody(html: string) {
 function paginateToReport(targetReport: SelectedReport) {
     isElementBorderActive.value = false
     elementBorderRect.value = null
+    clearReplayPaints()
     store.closeReport()
     nextTick(() => store.focusReport(targetReport.id))
+}
+
+/** The report's resolved element, the only scope replay paints into. */
+function reportElement(): Element | null {
+    const element = store.report.active?.element
+    return element instanceof Element ? element : null
+}
+
+function clearReplayPaints() {
+    clearAllPaint?.()
+    clearAllPaint = null
+    clearHoverPaint?.()
+    clearHoverPaint = null
+}
+
+/** Paints every highlight node of the report (toggle-on). */
+function paintAllHighlights() {
+    const element = reportElement()
+    if (!element) return
+    const ranges = reportHighlightRanges(element, store.report.active?.body)
+    if (!ranges.length) return
+    clearAllPaint?.()
+    clearAllPaint = paintHighlightRanges(ranges, 'redline-replay-all')
+}
+
+/** Hover a body highlight block to paint that one occurrence; hover-out clears it. */
+function onBodyPointer(event: MouseEvent, entering: boolean) {
+    if (isEditing.value) return
+    const target = (event.target as Element | null)?.closest?.('blockquote[data-redline-highlight]')
+    if (!target) return
+    clearHoverPaint?.()
+    clearHoverPaint = null
+    if (!entering) return
+
+    const element = reportElement()
+    if (!element) return
+    const text = target.getAttribute('data-redline-highlight') || target.textContent || ''
+    const parsed = Number(target.getAttribute('data-occurrence'))
+    const range = rangeForOccurrence(element, text, Number.isInteger(parsed) && parsed >= 0 ? parsed : 0)
+    if (!range) return
+    clearHoverPaint = paintHighlightRanges([range], 'redline-replay-hover')
 }
 
 function toggleElementBorder() {
     if (isElementBorderActive.value) {
         isElementBorderActive.value = false
         elementBorderRect.value = null
+        clearReplayPaints()
         return
     }
     const el = store.report.active?.element
     if (!(el instanceof Element)) return
     elementBorderRect.value = el.getBoundingClientRect()
     isElementBorderActive.value = true
+    paintAllHighlights()
 }
 
 function openDetails(panel: DetailsPanel) {
@@ -309,6 +361,8 @@ onMounted(() => {
         alt_arrowright: () => paginateBy(1),
     })
 })
+
+onUnmounted(clearReplayPaints)
 </script>
 
 <template>
@@ -404,7 +458,9 @@ onMounted(() => {
                         @save="saveBody"
                         @cancel="cancelEdit"
                     />
-                    <Prose v-else :html="store.report.active.body" class="text-default" />
+                    <div v-else @mouseover="onBodyPointer($event, true)" @mouseout="onBodyPointer($event, false)">
+                        <Prose :html="store.report.active.body" class="text-default" />
+                    </div>
                 </template>
                 <template #footer-actions>
                     <UTooltip text="Element border" arrow>

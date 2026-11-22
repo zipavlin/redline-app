@@ -74,7 +74,10 @@ const comments = computed(() => commentsData.value ?? [])
 
 // Watchers
 // Clear the comment draft and exit body-edit mode whenever the active report changes.
-watch(() => store.report.active?.id, () => { draft.value = ''; isEditing.value = false })
+watch(() => store.report.active?.id, () => {
+    draft.value = ''
+    isEditing.value = false
+})
 
 // Functions
 /**

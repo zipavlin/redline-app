@@ -3,13 +3,17 @@
  * New-report composer - anchored to the pending pin (UPopover reference + virtual
  * element), with an inline screenshot attach and a rich-text body (UEditor).
  */
-import { computed, inject, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import type { Editor as TipTapEditor } from '@tiptap/core'
+import { NodeSelection } from '@tiptap/pm/state'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
 import type { WalkthroughControls } from '@/composables/useWalkthrough'
 import { usePinAnchor } from '@/composables/usePinAnchor'
 import { getPinCoordinates } from '@/core/pin'
 import { isHtmlEmpty } from '@/core/text'
+import { captureTextSelection } from '@/core/text-selection'
+import { findEmptyHighlight, highlightNodeHTML } from '@/components/shared/ui/editor/highlightNode'
 import { pageToViewport, pinToElementPixels, pinToPagePixels } from '@/domain/pin'
 import { useCreateReport } from '@/resources/report/mutations'
 import { useAssignCreatedReportMembers } from '@/resources/report/mentions'
@@ -51,8 +55,34 @@ const isDueOpen = ref(false)
 // The composer popover closes on an outside pointerdown, which fires before a nested
 // popover's option click - keep it non-dismissible while any nested popover is open.
 const isPriorityOpen = ref(false)
+// Highlight-node capture: the modal stays open and the next page selection fills the node.
+const isCapturingHighlight = ref(false)
+const highlightEditor = shallowRef<TipTapEditor | null>(null)
+const composerEditor = useTemplateRef<{ focusEnd: () => void }>('composer-editor')
+let reselectBackup: { pos: number; attrs: Record<string, unknown> } | null = null
 
 const customHandlers = {
+    highlight: {
+        canExecute: () => true,
+        isActive: () => false,
+        isDisabled: () => false,
+        execute: (editor) => ({
+            run: () => {
+                const existing = findEmptyHighlight(editor.state.doc)
+                if (existing !== null) {
+                    editor.chain().focus().setNodeSelection(existing).run()
+                } else {
+                    editor.chain().focus().insertContent({ type: 'highlight', attrs: { text: '', occurrence: 0, display: '' } }).run()
+                }
+                const selection = editor.state.selection
+                if (selection instanceof NodeSelection && selection.node.type.name === 'highlight') {
+                    editor.commands.setTextSelection(Math.min(selection.to + 1, editor.state.doc.content.size))
+                }
+                highlightEditor.value = editor
+                isCapturingHighlight.value = true
+            },
+        }),
+    },
     /**
      * The suggestion menu / toolbar invoke `execute(editor, cmd).run()`, so execute
      * must return a runnable (a TipTap chain). Our screenshot actions aren't editor
@@ -153,10 +183,61 @@ watch(() => store.report.pending, (pinData) => {
     _enter()
 })
 
-onUnmounted(() => document.removeEventListener('scroll', _onPendingScroll))
+onUnmounted(() => {
+    document.removeEventListener('scroll', _onPendingScroll)
+    document.removeEventListener('mouseup', onHighlightMouseUp, true)
+    document.removeEventListener('keydown', onHighlightKeydown, true)
+    store.highlightCapture = false
+})
+
+watch(isCapturingHighlight, armed => {
+    store.highlightCapture = armed
+    document.removeEventListener('mouseup', onHighlightMouseUp, true)
+    document.removeEventListener('keydown', onHighlightKeydown, true)
+    if (!armed) return
+    document.addEventListener('mouseup', onHighlightMouseUp, true)
+    document.addEventListener('keydown', onHighlightKeydown, true)
+})
+
+/** Another capture mode takes the overlay: disarming capture keeps pin mode alive. */
+watch(() => store.mode, mode => {
+    if (mode !== null && isCapturingHighlight.value) stopHighlightCapture()
+})
 
 // Functions
+function stopHighlightCapture() {
+    restoreReselect()
+    isCapturingHighlight.value = false
+    highlightEditor.value = null
+}
+
+/** Cancel a reselect without losing a quote that was already filled. */
+function restoreReselect() {
+    const backup = reselectBackup
+    reselectBackup = null
+    const editor = highlightEditor.value
+    if (!backup || !editor) return
+    editor.chain().focus().command(({ tr }) => {
+        tr.setNodeMarkup(backup.pos, undefined, backup.attrs)
+        return true
+    }).run()
+}
+
+function onHighlightReselect(editor: TipTapEditor, pos?: number) {
+    const node = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null
+    // Only a previously filled quote can be restored; a first-time empty node disappears on Escape.
+    reselectBackup = typeof pos === 'number' && node && node.attrs.text
+        ? { pos, attrs: { ...node.attrs } }
+        : null
+    if (typeof pos === 'number') {
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { text: '', display: '', occurrence: 0 }))
+    }
+    highlightEditor.value = editor
+    isCapturingHighlight.value = true
+}
+
 function cancel() {
+    stopHighlightCapture()
     store.report.pending = null
 }
 
@@ -171,7 +252,7 @@ async function onSubmit() {
             })
             : null
         const saved = await createReport.mutateAsync({
-            body: body.value,
+            body: withoutEmptyHighlights(body.value),
             priority: priority.value,
             dueAt: selectedDueAt.value,
             pin: store.report.pending?.pin ?? null,
@@ -233,7 +314,10 @@ function handleImagePaste(file: File): boolean {
 }
 
 function _enter() {
-    body.value = ''
+    stopHighlightCapture()
+    const highlight = store.report.pending?.highlight
+    body.value = highlight ? `${highlightNodeHTML(highlight.text, highlight.display, highlight.occurrence)}<p></p>` : ''
+    if (highlight) void nextTick(() => composerEditor.value?.focusEnd())
     priority.value = 'normal'
     thumbnailUrl.value = ''
     screenshotCapture.value = new ScreenshotCapture()
@@ -246,6 +330,76 @@ function _enter() {
 
 function _onPendingScroll() {
     scrollTick.value++
+}
+
+/** An armed-but-unfilled node must never reach storage. */
+function withoutEmptyHighlights(html: string): string {
+    if (!html.includes('data-redline-highlight')) return html
+    const template = document.createElement('template')
+    template.innerHTML = html
+    template.content.querySelectorAll('blockquote[data-redline-highlight=""]').forEach(node => node.remove())
+    // The prefill trailer paragraph exists only to hold the caret; never save it.
+    const last = template.content.lastElementChild
+    if (last instanceof HTMLElement && last.tagName === 'P' && !last.textContent?.trim() && !last.innerHTML) last.remove()
+    return template.innerHTML
+}
+
+/** Fills the awaiting node with the page selection, then disarms capture. */
+function onHighlightMouseUp(event: MouseEvent) {
+    if (event.button !== 0) return
+    if ((event.target as Element | null)?.closest?.('redline-widget')) return
+
+    const selection = window.getSelection()
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return
+
+    const element = store.report.pending?.element
+    const range = selection.getRangeAt(0)
+    if (!(element instanceof Element) || !element.contains(range.startContainer) || !element.contains(range.endContainer)) {
+        toast.add({ title: 'You can only select text inside the selected element.', color: 'error' })
+        return
+    }
+
+    const capture = captureTextSelection(selection)
+    if (!capture) return
+
+    const editor = highlightEditor.value
+    if (!editor) return
+    const pos = findEmptyHighlight(editor.state.doc)
+    if (pos === null) {
+        // The node was removed (e.g. via its X) - nothing left to fill.
+        stopHighlightCapture()
+        return
+    }
+    editor.chain().focus().command(({ tr }) => {
+        tr.setNodeMarkup(pos, undefined, {
+            text: capture.text,
+            display: capture.origin,
+            occurrence: capture.occurrence,
+        })
+        return true
+    }).run()
+    reselectBackup = null
+    stopHighlightCapture()
+}
+
+/** Esc while armed removes the still-empty node only - the composer stays open. */
+function onHighlightKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+
+    const editor = highlightEditor.value
+    const pos = editor ? findEmptyHighlight(editor.state.doc) : null
+    if (reselectBackup) {
+        // Escape during a reselect restores the existing quote; it never deletes it.
+        restoreReselect()
+    } else if (editor && pos !== null) {
+        editor.chain().focus().command(({ tr }) => {
+            tr.delete(pos, pos + 1)
+            return true
+        }).run()
+    }
+    stopHighlightCapture()
 }
 </script>
 
@@ -263,7 +417,8 @@ function _onPendingScroll() {
         v-model:open="open"
         :reference="reference"
         :content="{ side, align: 'start', sideOffset: 12 }"
-        :dismissible="!isMembersOpen && !isDueOpen && !isPriorityOpen"
+        :modal="false"
+        :dismissible="!isCapturingHighlight && !isMembersOpen && !isDueOpen && !isPriorityOpen"
         :ui="{ content: 'w-80' }"
         data-component="create-report"
     >
@@ -283,11 +438,13 @@ function _onPendingScroll() {
                     >
                         <template #body>
                             <Editor
+                                ref="composer-editor"
                                 v-model="body"
                                 :loading="submitting"
                                 placeholder="Describe your change or issue ..."
                                 :suggestion-items="suggestionItems"
                                 :handlers="customHandlers"
+                                :on-highlight-reselect="onHighlightReselect"
                                 :handle-image-paste="store.feature('screenshots') ? handleImagePaste : undefined"
                                 @submit="onSubmit"
                             />

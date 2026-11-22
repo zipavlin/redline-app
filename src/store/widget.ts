@@ -41,6 +41,10 @@ export const useWidgetStore = defineStore('redline-widget', () => {
 
     const mode = ref<'pin' | 'video' | 'annotation' | null>(null)
     const capturing = ref(false)
+    /** True while the composer waits for a page text selection to fill a highlight node. */
+    const highlightCapture = ref(false)
+    /** True after Alt+H: the next page selection opens a prefilled highlight report. */
+    const highlightIntent = ref(false)
     const unresolvedCount = ref(0)
 
     const browser = reactive({
@@ -217,9 +221,8 @@ export const useWidgetStore = defineStore('redline-widget', () => {
     }
 
     return {
-        auth, report, mode, capturing, browser, capabilities, filter, settings,
-        unresolvedCount, refreshUnresolvedCount, activateSession, markWalkthroughSeen, sortReports,
-        unloadReports, loadReports, openReport, closeReport, focusReport,
+        auth, report, mode, capturing, highlightCapture, highlightIntent, browser, capabilities, filter, settings,
+        unresolvedCount, refreshUnresolvedCount, activateSession, markWalkthroughSeen, sortReports, unloadReports, loadReports, openReport, closeReport, focusReport,
         deleteReport, changeStatus, feature,
     }
 })

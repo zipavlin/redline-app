@@ -24,10 +24,17 @@ ID format: UUID strings for all resources.
   `"Feature disabled."` when the feature is **not** listed in `REDLINE_FEATURES`
   (opt-in - see `bootstrap.md`).
 - Rich text (`body`) is sanitized server-side with an HTML allowlist
-  (`p,br,strong,em,s,a[href|title],ul,ol,li`, plus a `span` carrying only the
-  TipTap mention attributes
-  `data-type|data-id|data-label|data-mention-suggestion-char|class`; links forced
-  `target=_blank rel=noopener noreferrer`).
+  (`p,br,strong,em,s,u,code,pre,a[href|title],ul,ol,li,blockquote`, plus a `span`
+  carrying only the TipTap mention attributes
+  `data-type|data-id|data-label|data-mention-suggestion-char|class`, and a
+  `blockquote` carrying only `data-redline-highlight|data-occurrence`; links
+  forced `target=_blank rel=noopener noreferrer`).
+- Highlight block: the body may contain
+  `<blockquote data-redline-highlight="…" data-occurrence="n">…</blockquote>`.
+  `data-redline-highlight` holds the matched page text (a valueless flag is
+  serialized as `data-redline-highlight=""`), `data-occurrence` is its 0-based
+  nth occurrence inside the report's `element`, and the blockquote's own text
+  is only the display copy - the quoted text is not editable.
 
 ---
 

@@ -19,7 +19,12 @@ export interface ReportSelection {
     loaded: boolean
     active: SelectedReport | null
     activeEl: HTMLElement | null
-    pending: { pin: { x: number; y: number }; element: Element | null } | null
+    pending: {
+        pin: { x: number; y: number }
+        element: Element | null
+        /** Alt+H intent: prefill the composer body with this highlight node. */
+        highlight?: { text: string; display: string; occurrence: number }
+    } | null
 }
 
 export function reportSlice() {

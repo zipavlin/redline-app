@@ -58,12 +58,13 @@ function toggleToolbar() {
                     <UTooltip text="Comment" :kbds="['ALT', 'C']" :content="{ side, sideOffset: 10 }" :ui="{ content: 'px-1' }" arrow>
                         <UButton
                             size="lg"
-                            :color="store.mode === 'pin' ? 'primary' : 'neutral'"
+                            :color="store.mode === 'pin' || store.highlightIntent ? 'primary' : 'neutral'"
                             variant="soft"
                             class="rounded-full"
                             :class="{ 'ring-2 ring-primary': tour?.highlight === 'comment' }"
                             icon="i-lucide-message-square-text"
                             aria-label="Pin a comment"
+                            :data-active="store.mode === 'pin' || store.highlightIntent"
                             @click="activatePin"
                         />
                     </UTooltip>

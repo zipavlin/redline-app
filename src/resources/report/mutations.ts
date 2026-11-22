@@ -361,14 +361,21 @@ export function useCreateReport() {
             if (input.priority) payload.priority = input.priority
             if (input.dueAt) payload.due_at = input.dueAt
 
-            if (input.element instanceof Element) {
-                const selector = getCssSelector(input.element)
-                const verified = selector ? resolveSelector(selector) === input.element : false
+            const element = input.element instanceof Element ? input.element : null
+            let selector = ''
+            try {
+                selector = element ? getCssSelector(element) : ''
+            } catch {
+                selector = ''
+            }
+            const verified = element !== null && selector !== '' && resolveSelector(selector) === element
+
+            if (element) {
                 if (verified && input.pin) {
                     payload.element = selector
                     payload.pin = { ...input.pin, prefer_selector: true }
                 } else if (input.pin) {
-                    const rect = input.element.getBoundingClientRect()
+                    const rect = element.getBoundingClientRect()
                     const { pageX, pageY } = pinToElementPixels(input.pin, rect, window.scrollX, window.scrollY)
                     const { x, y } = pagePixelsToPin(pageX, pageY, document.documentElement.scrollWidth, document.documentElement.scrollHeight)
                     payload.pin = { x, y, prefer_selector: false }

@@ -22,7 +22,7 @@ watch(
 
 <template>
     <div
-        v-show="store.mode !== 'annotation' && store.mode !== 'video'"
+        v-show="store.mode !== 'annotation' && store.mode !== 'video' && !store.highlightCapture && !store.highlightIntent"
         data-component="pin-layer"
         style="position:absolute;top:0;left:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:10"
     >

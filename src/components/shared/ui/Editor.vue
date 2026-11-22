@@ -12,8 +12,8 @@
  * and the submit button; this component only emits `submit` (on Ctrl/⌘+Enter) and
  * exposes an in-editor slot for a floating action button.
  */
-import { computed, ref, watch } from 'vue'
-import type { FocusPosition } from '@tiptap/vue-3'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import type { Editor as TipTapEditor, FocusPosition } from '@tiptap/vue-3'
 import type { EditorProps } from '@tiptap/pm/view'
 import type { EditorMentionMenuItem, EditorSuggestionMenuItem, EditorToolbarItem, EditorCustomHandlers } from '@nuxt/ui'
 import { isHtmlEmpty } from '@/core/text'
@@ -21,6 +21,7 @@ import { pickPastedImage } from '@/core/capture/paste'
 import { useStore } from '@/composables/useStore'
 import { useUserMentionSearch } from '@/resources/user/queries'
 import EditorLinkPopover from '@/components/shared/ui/EditorLinkPopover.vue'
+import { HighlightNode } from '@/components/shared/ui/editor/highlightNode'
 import {
     commandsSuggestionItems,
     insertsSuggestionItems,
@@ -50,11 +51,12 @@ const props = withDefaults(defineProps<{
      * inert, so bodies already containing mention nodes still render.
      */
     mention?: boolean
+    /** Composer reselect: lets the highlight NodeView ask the host to arm page capture. */
+    onHighlightReselect?: (editor: TipTapEditor, pos?: number) => void
 }>(), {
     placeholder: '',
     loading: false,
     autofocus: 'end',
-    suggestionItems: () => [listsSuggestionItems, insertsSuggestionItems, commandsSuggestionItems],
     toolbarItems: () => [marksToolbarItems, linkToolbarItems],
     mention: true,
 })
@@ -64,6 +66,9 @@ const emit = defineEmits<{ submit: [] }>()
 // State
 const body = defineModel<string>({ default: '' })
 const rootEl = ref<HTMLElement | null>(null)
+// UEditor exposes its TipTap instance; the host uses it to move the caret after a prefill.
+const ueditor = ref<{ editor?: TipTapEditor } | null>(null)
+const focusEndRequested = ref(false)
 const store = useStore()
 const searchMentions = useUserMentionSearch()
 const mentionItems = ref<EditorMentionMenuItem[]>([])
@@ -73,9 +78,51 @@ let latestMentionTerm = ''
 // Computed
 const isEmpty = computed(() => isHtmlEmpty(body.value))
 const showMentionMenu = computed(() => props.mention && !!store.auth.user)
+/** Composers without a highlight handler (comment/video/annotation) get no dead menu item. */
+const resolvedSuggestionItems = computed(() => props.suggestionItems ?? [
+    listsSuggestionItems,
+    insertsSuggestionItems.filter(item => item.kind !== 'highlight' || !!props.handlers?.highlight),
+    commandsSuggestionItems,
+])
+/** Reselect is opt-in per editor: only the composer passses the handler. */
+const highlightExtensions = computed(() => [HighlightNode.configure({ reselect: !!props.onHighlightReselect })])
 
-defineExpose({ isEmpty })
+function focusEnd() {
+    focusEndRequested.value = true
+    void focusEndWhenReady()
+}
 
+async function focusEndWhenReady() {
+    await nextTick()
+    const editor = ueditor.value?.editor
+    if (!editor) return
+    focusEndRequested.value = false
+    editor.chain().focus('end').run()
+}
+
+watch(() => ueditor.value?.editor, editor => {
+    if (editor && focusEndRequested.value) void focusEndWhenReady()
+}, { immediate: true })
+
+interface ReselectEmitter {
+    on(event: string, callback: (payload: { editor: TipTapEditor; pos?: number }) => void): void
+    off(event: string, callback: (payload: { editor: TipTapEditor; pos?: number }) => void): void
+}
+
+function forwardHighlightReselect({ editor, pos }: { editor: TipTapEditor; pos?: number }) {
+    props.onHighlightReselect?.(editor, pos)
+}
+
+watch(() => ueditor.value?.editor, (editor, previous) => {
+    ;(previous as unknown as ReselectEmitter | undefined)?.off('highlight:reselect', forwardHighlightReselect)
+    ;(editor as unknown as ReselectEmitter | undefined)?.on('highlight:reselect', forwardHighlightReselect)
+}, { immediate: true })
+
+onUnmounted(() => {
+    ;(ueditor.value?.editor as unknown as ReselectEmitter | undefined)?.off('highlight:reselect', forwardHighlightReselect)
+})
+
+defineExpose({ isEmpty, focusEnd })
 // Functions
 /**
  * The `/` suggestion menu appends to the editor's parent by default, which the
@@ -152,12 +199,14 @@ const editorProps: EditorProps = {
 <template>
     <div ref="rootEl" class="relative w-full">
         <UEditor
+            ref="ueditor"
             v-model="body"
             v-slot="{ editor }"
             :autofocus="autofocus"
             :placeholder="placeholder"
             :image="false"
             :editor-props="editorProps"
+            :extensions="highlightExtensions"
             :handlers="handlers"
             :starter-kit="{
                 heading: false,
@@ -172,7 +221,7 @@ const editorProps: EditorProps = {
             class="w-full text-sm leading-1 text-(--ui-text)"
             :class="{'pr-8': !isEmpty}"
         >
-            <UEditorSuggestionMenu :editor="editor" :items="suggestionItems" :append-to="resolveSuggestionContainer" />
+            <UEditorSuggestionMenu :editor="editor" :items="resolvedSuggestionItems" :append-to="resolveSuggestionContainer" />
             <UEditorMentionMenu
                 v-if="showMentionMenu"
                 :editor="editor"

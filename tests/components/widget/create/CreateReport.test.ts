@@ -3,9 +3,19 @@ import { h, nextTick, provide, reactive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-const { toastAdd, editorProps } = vi.hoisted(() => ({
+const { toastAdd, editorProps, editorFocusEnd } = vi.hoisted(() => ({
     toastAdd: vi.fn(),
-    editorProps: { value: undefined as undefined | { handleImagePaste?: (file: File) => boolean | void } },
+    editorFocusEnd: vi.fn(),
+    editorProps: {
+        value: undefined as undefined | {
+            handleImagePaste?: (file: File) => boolean | void
+            modelValue?: string
+            handlers?: {
+                highlight?: { execute: (editor: import('@tiptap/core').Editor) => { run: () => void } }
+            }
+            onHighlightReselect?: (editor: import('@tiptap/core').Editor, pos?: number) => void
+        },
+    },
 }))
 
 vi.mock('@nuxt/ui/composables/useToast', () => ({ useToast: () => ({ add: toastAdd }) }))
@@ -72,19 +82,26 @@ vi.mock('@/components/shared/report/DuePopover.vue', () => ({
 vi.mock('@/components/shared/ui/Editor.vue', () => ({
     default: {
         name: 'EditorStub',
-        props: ['modelValue', 'handleImagePaste', 'suggestionItems', 'handlers', 'loading', 'placeholder', 'autofocus', 'toolbarItems'],
+        props: ['modelValue', 'handleImagePaste', 'suggestionItems', 'handlers', 'loading', 'placeholder', 'autofocus', 'toolbarItems', 'onHighlightReselect'],
         emits: ['update:modelValue', 'submit'],
-        setup(props: { handleImagePaste?: (file: File) => boolean | void }) {
+        setup(props: { handleImagePaste?: (file: File) => boolean | void }, { expose }: { expose: (value: unknown) => void }) {
             editorProps.value = props
+            expose({ focusEnd: editorFocusEnd })
         },
         template: '<div class="editor-stub" />',
     },
 }))
 
 import CreateReport from '@/components/widget/create/CreateReport.vue'
+import PinOverlay from '@/components/widget/pin/PinOverlay.vue'
 import PriorityPopover from '@/components/shared/report/PriorityPopover.vue'
 import Toolbar from '@/components/widget/toolbar/Toolbar.vue'
 import { useWalkthrough, type WalkthroughControls } from '@/composables/useWalkthrough'
+import { Editor } from '@tiptap/core'
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
+import Text from '@tiptap/extension-text'
+import { HighlightNode } from '@/components/shared/ui/editor/highlightNode'
 
 interface Ctx {
     fillStyle: string
@@ -126,6 +143,7 @@ function makeStore(features: string[] = ['screenshots'], user: unknown = null) {
         unresolvedCount: 0,
         mode: null,
         capturing: false,
+        highlightCapture: false,
         capabilities: { capture: false },
         closeReport: vi.fn(),
         feature: vi.fn((name: string) => features.includes(name)),
@@ -171,6 +189,7 @@ beforeEach(() => {
 afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     delete (HTMLCanvasElement.prototype as unknown as Record<string, unknown>).getContext
     delete (HTMLCanvasElement.prototype as unknown as Record<string, unknown>).toDataURL
@@ -545,5 +564,409 @@ describe('walkthrough card placement', () => {
 
         expect(tour.step?.id).toBe('submit')
         expect(store.report.pending).not.toBeNull()
+    })
+})
+
+describe('CreateReport highlight capture', () => {
+    function page() {
+        document.body.insertAdjacentHTML('beforeend', '<div><p id="inside">alpha price beta price</p><p id="outside">other text</p></div>')
+        return {
+            inside: document.getElementById('inside') as HTMLElement,
+            outside: document.getElementById('outside') as HTMLElement,
+        }
+    }
+
+    function selectionOf(range: Range): Selection {
+        return {
+            isCollapsed: false,
+            rangeCount: 1,
+            getRangeAt: () => range,
+            toString: () => range.toString(),
+            anchorNode: range.startContainer,
+            focusNode: range.endContainer,
+        } as unknown as Selection
+    }
+
+    function insertHighlight() {
+        const handler = editorProps.value!.handlers!.highlight!
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        handler.execute(editor).run()
+        return editor
+    }
+
+    function highlightOf(editor: Editor) {
+        return editor.getJSON().content?.find(node => node.type === 'highlight')
+    }
+
+    function rangeOver(node: Node, start: number, end: number) {
+        const range = document.createRange()
+        range.setStart(node, start)
+        range.setEnd(node, end)
+        return range
+    }
+
+    it('fills the pending node from a selection inside the report element', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const { inside } = page()
+        mounted.store.report.pending.element = inside
+        const editor = insertHighlight()
+        await nextTick()
+
+        vi.spyOn(window, 'getSelection').mockReturnValue(selectionOf(rangeOver(inside.firstChild!, 17, 22)))
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+        await nextTick()
+
+        expect(highlightOf(editor)?.attrs).toEqual({ text: 'price', display: 'price', occurrence: 1 })
+        expect(mounted.store.highlightCapture).toBe(false)
+    })
+
+    it('keeps the node and capture armed when the selection is outside the element', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const { inside, outside } = page()
+        mounted.store.report.pending.element = inside
+        const editor = insertHighlight()
+        await nextTick()
+
+        vi.spyOn(window, 'getSelection').mockReturnValue(selectionOf(rangeOver(outside.firstChild!, 0, 5)))
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+
+        expect(toastAdd).toHaveBeenCalledWith({
+            title: 'You can only select text inside the selected element.',
+            color: 'error',
+        })
+        expect(highlightOf(editor)?.attrs.text).toBe('')
+        expect(mounted.store.highlightCapture).toBe(true)
+    })
+
+    it('rejects a range that spans the element boundary', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const { inside, outside } = page()
+        mounted.store.report.pending.element = inside
+        const editor = insertHighlight()
+        await nextTick()
+
+        const range = document.createRange()
+        range.setStart(inside.firstChild!, 0)
+        range.setEnd(outside.firstChild!, 5)
+        vi.spyOn(window, 'getSelection').mockReturnValue(selectionOf(range))
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+
+        expect(toastAdd).toHaveBeenCalledWith({
+            title: 'You can only select text inside the selected element.',
+            color: 'error',
+        })
+        expect(highlightOf(editor)?.attrs.text).toBe('')
+        expect(mounted.store.highlightCapture).toBe(true)
+    })
+
+    it('removes the pending node on Escape without closing the composer', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const editor = insertHighlight()
+        await nextTick()
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await nextTick()
+
+        expect(highlightOf(editor)).toBeUndefined()
+        expect(mounted.store.report.pending).not.toBeNull()
+        expect(mounted.store.highlightCapture).toBe(false)
+    })
+})
+describe('CreateReport highlight intent prefill', () => {
+    it('prefills the body from a pending highlight without creating a report', async () => {
+        stubCanvas()
+        const store = reactive(makeStore())
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+        })
+        wrapper = mount(CreateReport, {
+            global: {
+                plugins: [[VueQueryPlugin, { queryClient }]],
+                provide: { redline: { api: {}, config: {} }, store },
+            },
+        })
+        await flushPromises()
+
+        store.report.pending = {
+            pin: { x: 100, y: 50 },
+            element: null,
+            highlight: { text: 'alpha price', display: 'alpha\nprice', occurrence: 1 },
+        }
+        await flushPromises()
+
+        expect(editorProps.value?.modelValue).toBe(
+            '<blockquote data-redline-highlight="alpha price" data-occurrence="1">alpha\nprice</blockquote><p></p>',
+        )
+        expect(editorProps.value?.onHighlightReselect).toBeTypeOf('function')
+        expect(editorFocusEnd).toHaveBeenCalled()
+
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: editorProps.value!.modelValue })
+        const node = editor.state.doc.firstChild!
+        expect(node.type.name).toBe('highlight')
+        expect(node.attrs).toEqual({ text: 'alpha price', display: 'alpha\nprice', occurrence: 1 })
+        editor.destroy()
+    })
+})
+describe('CreateReport highlight node safeguards', () => {
+    function realEditor() {
+        const handler = editorProps.value!.handlers!.highlight!
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        handler.execute(editor).run()
+        return editor
+    }
+
+    function highlightCount(editor: Editor) {
+        let count = 0
+        editor.state.doc.descendants(node => { if (node.type.name === 'highlight') count++ })
+        return count
+    }
+
+    async function submitBody(html: string) {
+        const mounted = mountComposerWithMembers()
+        wrapper = mounted.wrapper
+        await flushPromises()
+        wrapper.findComponent({ name: 'EditorStub' }).vm.$emit('update:modelValue', html)
+        await nextTick()
+        const submit = wrapper.findAll('button').find(button => button.text().includes('Submit'))
+        await submit!.trigger('click')
+        await flushPromises()
+        return mounted.api
+    }
+
+    it('reuses the existing empty node instead of inserting a second placeholder', async () => {
+        stubCanvas()
+        wrapper = mountReport().wrapper
+        const editor = realEditor()
+        await nextTick()
+
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+
+        expect(highlightCount(editor)).toBe(1)
+        editor.destroy()
+    })
+
+    it('strips an unfilled highlight node from the submitted body', async () => {
+        stubCanvas()
+        const api = await submitBody(
+            '<p>hi</p><blockquote data-redline-highlight="" data-occurrence="0">Select text on the page to highlight</blockquote>',
+        )
+
+        const body = api.report.store.mock.calls[0][0].body as string
+        expect(body).not.toContain('data-redline-highlight')
+        expect(body).toContain('<p>hi</p>')
+    })
+
+    it('keeps a filled highlight node verbatim in the submitted body', async () => {
+        stubCanvas()
+        const html = '<p>hi</p><blockquote data-redline-highlight="price" data-occurrence="1">price</blockquote>'
+        const api = await submitBody(html)
+
+        expect(api.report.store.mock.calls[0][0].body).toBe(html)
+    })
+
+    it('disarms capture when the pending node was removed before the mouseup', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        document.body.insertAdjacentHTML('beforeend', '<p id="quote">alpha price</p>')
+        const paragraph = document.getElementById('quote') as HTMLElement
+        mounted.store.report.pending.element = paragraph
+        const editor = realEditor()
+        await nextTick()
+
+        editor.commands.setContent('<p></p>')
+        const range = document.createRange()
+        range.setStart(paragraph.firstChild!, 0)
+        range.setEnd(paragraph.firstChild!, 5)
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+            isCollapsed: false,
+            rangeCount: 1,
+            getRangeAt: () => range,
+            toString: () => range.toString(),
+            anchorNode: range.startContainer,
+            focusNode: range.endContainer,
+        } as unknown as Selection)
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+        await nextTick()
+
+        expect(mounted.store.highlightCapture).toBe(false)
+        editor.destroy()
+    })
+
+    it('keeps the node when typing right after /insert', async () => {
+        stubCanvas()
+        wrapper = mountReport().wrapper
+        const editor = realEditor()
+        await nextTick()
+
+        editor.commands.insertContent('x')
+
+        const content = editor.getJSON().content ?? []
+        expect(content.some(node => node.type === 'highlight')).toBe(true)
+        expect(JSON.stringify(content)).toContain('"text":"x"')
+        editor.destroy()
+    })
+
+    it('strips the prefill trailer paragraph from the submitted body', async () => {
+        stubCanvas()
+        const api = await submitBody(
+            '<blockquote data-redline-highlight="price" data-occurrence="1">price</blockquote><p></p>',
+        )
+
+        expect(api.report.store.mock.calls[0][0].body).toBe(
+            '<blockquote data-redline-highlight="price" data-occurrence="1">price</blockquote>',
+        )
+    })
+})
+describe('CreateReport capture mode interaction', () => {
+    it('disarms highlight capture (and restores the overlay) when another mode activates', async () => {
+        stubCanvas()
+        const store = reactive(makeStore())
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+        })
+        wrapper = mount({
+            setup: () => () => h('div', [h(PinOverlay), h(CreateReport)]),
+        }, {
+            attachTo: document.body,
+            global: {
+                plugins: [[VueQueryPlugin, { queryClient }]],
+                provide: { redline: { api: {}, config: {} }, store },
+            },
+        })
+        await flushPromises()
+
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+        await nextTick()
+        expect(store.highlightCapture).toBe(true)
+        expect(wrapper.find('[data-component="pin-overlay"]').classes()).toContain('pointer-events-none')
+
+        store.mode = 'pin'
+        await nextTick()
+
+        expect(store.highlightCapture).toBe(false)
+        expect(store.mode).toBe('pin')
+        expect(wrapper.find('[data-component="pin-overlay"]').classes()).toContain('pointer-events-auto')
+        editor.destroy()
+    })
+})
+describe('CreateReport highlight reselect', () => {
+    function pageQuote() {
+        document.body.insertAdjacentHTML('beforeend', '<p id="quote">alpha price</p>')
+        return document.getElementById('quote') as HTMLElement
+    }
+
+    function selectIn(element: HTMLElement, start: number, end: number) {
+        const range = document.createRange()
+        range.setStart(element.firstChild!, start)
+        range.setEnd(element.firstChild!, end)
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+            isCollapsed: false,
+            rangeCount: 1,
+            getRangeAt: () => range,
+            toString: () => range.toString(),
+            anchorNode: range.startContainer,
+            focusNode: range.endContainer,
+        } as unknown as Selection)
+        document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }))
+    }
+
+    function highlightPos(editor: Editor) {
+        let pos = -1
+        editor.state.doc.descendants((node, at) => { if (node.type.name === 'highlight') pos = at })
+        return pos
+    }
+
+    it('clears a filled node, arms capture and refills it on the next selection', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const quote = pageQuote()
+        mounted.store.report.pending.element = quote
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+        await nextTick()
+
+        selectIn(quote, 6, 11)
+        await nextTick()
+        let node = editor.state.doc.nodeAt(highlightPos(editor))
+        expect(node?.attrs).toMatchObject({ text: 'price', display: 'price' })
+
+        editorProps.value!.onHighlightReselect!(editor, highlightPos(editor))
+        await nextTick()
+        node = editor.state.doc.nodeAt(highlightPos(editor))
+        expect(node?.attrs).toMatchObject({ text: '', display: '', occurrence: 0 })
+        expect(mounted.store.highlightCapture).toBe(true)
+
+        selectIn(quote, 6, 11)
+        await nextTick()
+        node = editor.state.doc.nodeAt(highlightPos(editor))
+        expect(node?.attrs).toMatchObject({ text: 'price', display: 'price' })
+        editor.destroy()
+    })
+
+    it('arms capture for an empty node too', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+        await nextTick()
+
+        editorProps.value!.onHighlightReselect!(editor, highlightPos(editor))
+        await nextTick()
+
+        expect(mounted.store.highlightCapture).toBe(true)
+        editor.destroy()
+    })
+
+    it('restores a filled quote when Escape cancels a reselect', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const quote = pageQuote()
+        mounted.store.report.pending.element = quote
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+        await nextTick()
+        selectIn(quote, 6, 11)
+        await nextTick()
+
+        editorProps.value!.onHighlightReselect!(editor, highlightPos(editor))
+        await nextTick()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await nextTick()
+
+        const node = editor.state.doc.nodeAt(highlightPos(editor))
+        expect(node?.attrs).toMatchObject({ text: 'price', display: 'price' })
+        expect(mounted.store.highlightCapture).toBe(false)
+        editor.destroy()
+    })
+
+    it('removes an empty node when Escape cancels its first capture', async () => {
+        stubCanvas()
+        const mounted = mountReport()
+        wrapper = mounted.wrapper
+        const editor = new Editor({ extensions: [Document, Paragraph, Text, HighlightNode], content: '<p></p>' })
+        editorProps.value!.handlers!.highlight!.execute(editor).run()
+        await nextTick()
+
+        editorProps.value!.onHighlightReselect!(editor, highlightPos(editor))
+        await nextTick()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await nextTick()
+
+        expect(highlightPos(editor)).toBe(-1)
+        expect(mounted.store.highlightCapture).toBe(false)
+        editor.destroy()
     })
 })

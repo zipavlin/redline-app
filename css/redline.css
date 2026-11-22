@@ -61,3 +61,15 @@
 .rl-hint-enter-active { transition: opacity 300ms ease-in-out, transform 300ms ease-in-out; }
 .rl-hint-leave-active { transition: opacity 200ms ease-in-out, transform 200ms ease-in-out; }
 .rl-hint-enter-from, .rl-hint-leave-to { opacity: 0; transform: scale(0.95); }
+
+/* Highlight node read view: the wire blockquote rendered by Prose in both surfaces. */
+blockquote[data-redline-highlight] {
+    margin: 0.5rem 0;
+    padding: 0.375rem 0.75rem;
+    border-left: 3px solid var(--ui-primary);
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, var(--ui-primary) 8%, transparent);
+    color: var(--ui-text-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

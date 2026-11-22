@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 
-const { toastAdd, mockStore } = vi.hoisted(() => {
+const { toastAdd, mockStore, storeRef } = vi.hoisted(() => {
     const report = {
         id: 'r1',
         status: 'progress',
@@ -26,13 +26,17 @@ const { toastAdd, mockStore } = vi.hoisted(() => {
         sortReports: vi.fn(),
         feature: vi.fn(() => false),
     }
-    return { toastAdd: vi.fn(), mockStore: store }
+    return { toastAdd: vi.fn(), mockStore: store, storeRef: { current: null as unknown } }
 })
 
 vi.mock('@nuxt/ui/composables/useToast', () => ({ useToast: () => ({ add: toastAdd }) }))
 vi.mock('@nuxt/ui/runtime/composables/useToast', () => ({ useToast: () => ({ add: toastAdd }) }))
 vi.mock('@nuxt/ui/composables/defineShortcuts', () => ({ defineShortcuts: vi.fn() }))
-vi.mock('@/composables/useStore', () => ({ useStore: () => mockStore }))
+vi.mock('@/composables/useStore', async () => {
+    const { reactive } = await import('vue')
+    storeRef.current = reactive(mockStore)
+    return { useStore: () => storeRef.current }
+})
 // The real pin-anchor builds a virtual element + matchMedia; the panel only needs
 // a side to hand to the (stubbed) popover.
 vi.mock('@/composables/usePinAnchor', () => ({
@@ -109,7 +113,7 @@ vi.mock('@/components/shared/report/PriorityBadge.vue', () => ({
     },
 }))
 vi.mock('@/components/shared/ui/Prose.vue', () => ({
-    default: { name: 'ProseStub', props: ['html'], template: '<div class="prose-stub" />' },
+    default: { name: 'ProseStub', props: ['html'], template: '<div class="prose-stub" v-html="html" />' },
 }))
 vi.mock('@/components/shared/ui/InlineEditor.vue', () => ({
     default: { name: 'InlineEditorStub', props: ['initial', 'loading'], emits: ['save', 'cancel'], template: '<div class="inline-editor-stub" />' },
@@ -170,7 +174,12 @@ beforeEach(() => {
 afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
+    delete (mockStore.report.active as Record<string, unknown>).element
+    mockStore.report.active.body = '<p>hi</p>'
+    ;(storeRef.current as { report: { active: unknown } }).report.active = mockStore.report.list[0]
     document.body.innerHTML = ''
+    document.head.querySelectorAll('style[data-redline-highlight]').forEach(node => node.remove())
+    vi.unstubAllGlobals()
 })
 
 function mountPanel(): VueWrapper {
@@ -181,6 +190,42 @@ function mountPanel(): VueWrapper {
 
 function panelDismissible(w: VueWrapper): string | undefined {
     return w.find('[data-component="report"]').attributes('data-dismissible')
+}
+
+function borderButton(w: VueWrapper) {
+    return w.findAllComponents({ name: 'UButtonStub' })
+        .find(button => button.props('ariaLabel') === 'Element border')!
+}
+
+function quoteElement(text = 'alpha price beta price'): HTMLElement {
+    const host = document.createElement('div')
+    host.innerHTML = `<p id="quote">${text}</p>`
+    document.body.appendChild(host)
+    const paragraph = host.querySelector('p') as HTMLElement
+    Object.defineProperty(paragraph, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({ left: 0, top: 100, width: 1000, height: 100, right: 1000, bottom: 200, x: 0, y: 100, toJSON() {} }),
+    })
+    return paragraph
+}
+
+function stubHighlightApi() {
+    const registry = { set: vi.fn(), delete: vi.fn() }
+    class StubHighlight {
+        ranges: Range[]
+        constructor(...ranges: Range[]) { this.ranges = ranges }
+    }
+    vi.stubGlobal('CSS', { highlights: registry })
+    vi.stubGlobal('Highlight', StubHighlight)
+    return registry
+}
+
+function setActiveHighlightReport(element: Element, body: string) {
+    Object.assign(mockStore.report.active as Record<string, unknown>, { element, body })
+}
+
+function switchActiveReport(report: unknown) {
+    ;(storeRef.current as { report: { active: unknown } }).report.active = report
 }
 
 describe('widget Report panel', () => {
@@ -220,6 +265,17 @@ describe('widget Report panel', () => {
             mockStore.auth.user = original
         }
     })
+
+    it('toggles the element border box on and off', async () => {
+        Object.assign(mockStore.report.active as Record<string, unknown>, { element: quoteElement() })
+        wrapper = mountPanel()
+
+        await borderButton(wrapper).trigger('click')
+        expect(wrapper.find('.outline-2').exists()).toBe(true)
+
+        await borderButton(wrapper).trigger('click')
+        expect(wrapper.find('.outline-2').exists()).toBe(false)
+    })
 })
 
 /**
@@ -244,7 +300,9 @@ describe('widget Report status popover dismissal wiring', () => {
         await nextTick()
         expect(panelDismissible(wrapper)).toBe('true')
     })
+})
 
+describe('widget Report due popover dismissal wiring', () => {
     it('locks panel dismissal while the due popover is open, then unlocks it', async () => {
         wrapper = mountPanel()
 
@@ -258,5 +316,100 @@ describe('widget Report status popover dismissal wiring', () => {
         due.vm.$emit('update:open', false)
         await nextTick()
         expect(panelDismissible(wrapper)).toBe('true')
+    })
+})
+
+describe('widget Report highlight replay', () => {
+    const bodyWithNodes = [
+        '<blockquote data-redline-highlight="price" data-occurrence="1">price</blockquote>',
+        '<blockquote data-redline-highlight="alpha" data-occurrence="0">alpha</blockquote>',
+    ].join('')
+
+    it('hover paints the exact occurrence of that body node', async () => {
+        const quote = quoteElement()
+        setActiveHighlightReport(quote, bodyWithNodes)
+        const registry = stubHighlightApi()
+        wrapper = mountPanel()
+
+        const block = wrapper.find('.prose-stub blockquote')
+        expect(block.exists()).toBe(true)
+        await block.trigger('mouseover')
+
+        expect(registry.set).toHaveBeenCalledWith('redline-replay-hover', expect.anything())
+        const registered = registry.set.mock.calls.at(-1)![1] as { ranges: Range[] }
+        const range = registered.ranges[0]
+        expect(range.toString()).toBe('price')
+        const prefix = document.createRange()
+        prefix.selectNodeContents(quote)
+        prefix.setEnd(range.startContainer, range.startOffset)
+        expect(prefix.toString()).toBe('alpha price beta ')
+
+        await block.trigger('mouseout')
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-hover')
+    })
+
+    it('paints every node on toggle and clears on toggle-off without touching the DOM', async () => {
+        const quote = quoteElement()
+        setActiveHighlightReport(quote, bodyWithNodes)
+        const registry = stubHighlightApi()
+        wrapper = mountPanel()
+        const before = quote.innerHTML
+
+        await borderButton(wrapper).trigger('click')
+        expect(registry.set).toHaveBeenCalledWith('redline-replay-all', expect.anything())
+        const registered = registry.set.mock.calls.at(-1)![1] as { ranges: Range[] }
+        expect(registered.ranges.map(range => range.toString())).toEqual(['price', 'alpha'])
+        expect(wrapper.find('.outline-2').exists()).toBe(true)
+        expect(quote.innerHTML).toBe(before)
+
+        await borderButton(wrapper).trigger('click')
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-all')
+        expect(wrapper.find('.outline-2').exists()).toBe(false)
+        expect(quote.innerHTML).toBe(before)
+    })
+
+    it('clears the paints on report switch', async () => {
+        const quote = quoteElement()
+        setActiveHighlightReport(quote, bodyWithNodes)
+        const registry = stubHighlightApi()
+        wrapper = mountPanel()
+        await borderButton(wrapper).trigger('click')
+        await wrapper.find('.prose-stub blockquote').trigger('mouseover')
+
+        switchActiveReport({ ...mockStore.report.active, id: 'r2' })
+        await nextTick()
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-all')
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-hover')
+        expect(wrapper.find('.outline-2').exists()).toBe(false)
+    })
+
+    it('clears the paints on unmount', async () => {
+        const quote = quoteElement()
+        setActiveHighlightReport(quote, bodyWithNodes)
+        const registry = stubHighlightApi()
+        const w = mountPanel()
+        await borderButton(w).trigger('click')
+        await w.find('.prose-stub blockquote').trigger('mouseover')
+        registry.delete.mockClear()
+
+        w.unmount()
+        await nextTick()
+
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-all')
+        expect(registry.delete).toHaveBeenCalledWith('redline-replay-hover')
+    })
+
+    it('leaves reports without highlight nodes unchanged', async () => {
+        const quote = quoteElement()
+        setActiveHighlightReport(quote, '<p>hi</p>')
+        const registry = stubHighlightApi()
+        wrapper = mountPanel()
+        const before = quote.innerHTML
+
+        await borderButton(wrapper).trigger('click')
+
+        expect(registry.set).not.toHaveBeenCalled()
+        expect(wrapper.find('.outline-2').exists()).toBe(true)
+        expect(quote.innerHTML).toBe(before)
     })
 })

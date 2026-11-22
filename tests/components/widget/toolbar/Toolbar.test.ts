@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, provide } from 'vue'
+import { h, nextTick, provide, reactive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { TooltipProvider } from 'reka-ui'
 
@@ -22,6 +22,7 @@ function makeStore() {
         filter: { type: null as string | null },
         mode: null as string | null,
         capturing: false,
+        highlightIntent: false,
         unresolvedCount: 0,
         feature: () => true,
         loadReports: vi.fn(),
@@ -32,7 +33,7 @@ function makeStore() {
 
 /** Real toolbar + real composable: the reported bug lived in their binding, not in either alone. */
 function mountToolbar() {
-    const store = makeStore()
+    const store = reactive(makeStore())
     let tour: WalkthroughControls | undefined
     const Host = {
         setup() {
@@ -100,5 +101,22 @@ describe('Toolbar walkthrough ring', () => {
         await flushPromises()
 
         expect(ringedButtons()).toHaveLength(0)
+    })
+})
+
+describe('Toolbar highlight intent state', () => {
+    it('marks the report button active while the highlight intent is armed', async () => {
+        const { store } = mountToolbar()
+        await flushPromises()
+
+        expect(commentButton().attributes('data-active')).toBe('false')
+
+        store.highlightIntent = true
+        await nextTick()
+        expect(commentButton().attributes('data-active')).toBe('true')
+
+        store.highlightIntent = false
+        await nextTick()
+        expect(commentButton().attributes('data-active')).toBe('false')
     })
 })

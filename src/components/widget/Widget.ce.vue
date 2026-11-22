@@ -15,7 +15,7 @@
  *  - Drive the in-shadow wrapper's `.dark` class from the widget's own theme setting,
  *    keeping dark mode scoped to the shadow root without touching the host <html>.
  */
-import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue'
+import { computed, getCurrentInstance, markRaw, nextTick, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue'
 
 import { ApiClient } from '@/core/api/client'
 import { BearerTransport, CookieTransport } from '@/core/api/auth-transport'
@@ -23,6 +23,7 @@ import { applyBootstrap, fetchBootstrap, type BootstrapRuntimeConfig } from '@/c
 import { makeApi } from '@/resources/api'
 import { identity } from '@/core/storage'
 import { canCapture } from '@/core/browser'
+import { captureTextSelection, highlightPin } from '@/core/text-selection'
 import { useWidgetStore } from '@/store/widget'
 import { useModeManager } from '@/composables/useModeManager'
 import { useWalkthrough } from '@/composables/useWalkthrough'
@@ -40,6 +41,7 @@ import CreateVideo from '@/components/widget/create/CreateVideo.vue'
 import ConfirmDialog from '@/components/shared/ui/ConfirmDialog.vue'
 import WalkthroughPrompt from '@/components/widget/walkthrough/WalkthroughPrompt.vue'
 import { defineShortcuts } from '@nuxt/ui/composables/defineShortcuts'
+import { useToast } from '@nuxt/ui/composables/useToast'
 
 // State
 // Config (element attributes / DOM properties)
@@ -105,6 +107,7 @@ app.provide('redline', redline)
 
 const store = app.runWithContext(() => useWidgetStore())
 app.provide('store', store)
+const toast = useToast()
 
 /** Walkthrough state, provided like `modeManager` below so the toolbar and menu drive one instance. */
 provide('walkthrough', useWalkthrough())
@@ -140,7 +143,7 @@ portalEl.setAttribute('data-redline-portal', '')
 
 // Capture-overlay elements (shadow DOM breaks getElementById, so pass refs)
 const pinOverlay = ref<InstanceType<typeof PinOverlay>>()
-const { activatePin, activateAnnotation, activateVideo, exitCurrentMode, destroy, pausePinHighlight, resumePinHighlight } =
+const { activatePin, activateAnnotation, activateVideo, exitCurrentMode, ensureAuth, destroy, pausePinHighlight, resumePinHighlight } =
     useModeManager(() => {
         const o = pinOverlay.value
         if (!o?.overlayEl || !o.highlightEl) return null
@@ -200,22 +203,61 @@ function _onResize() {
     store.browser.viewport.height = window.innerHeight
 }
 
+/** Alt+H: arm highlight intent (or cancel it); the next page selection prefills a report. */
+function toggleHighlightIntent() {
+    if (store.report.pending) {
+        toast.add({ title: 'Finish the open report first', color: 'info' })
+        return
+    }
+    if (store.highlightIntent) {
+        store.highlightIntent = false
+        return
+    }
+    if (!ensureAuth(toggleHighlightIntent)) return
+    exitCurrentMode()
+    store.highlightIntent = true
+}
+
+function _onHighlightIntentMouseUp(event: MouseEvent) {
+    if (!store.highlightIntent || event.button !== 0) return
+    if ((event.target as Element | null)?.closest?.('redline-widget')) return
+    // An open composer owns pending; never overwrite it from the intent path.
+    if (store.report.pending) {
+        store.highlightIntent = false
+        return
+    }
+
+    const capture = captureTextSelection(window.getSelection())
+    if (!capture) return
+
+    store.report.pending = {
+        pin: highlightPin(capture.element),
+        element: markRaw(capture.element),
+        highlight: { text: capture.text, display: capture.origin, occurrence: capture.occurrence },
+    }
+    store.highlightIntent = false
+}
+
 onMounted(() => {
     store.capabilities.capture = canCapture()
 
     window.addEventListener('resize', _onResize)
+    document.addEventListener('mouseup', _onHighlightIntentMouseUp)
 
-    // Keyboard shortcuts (Alt+C pin, Alt+V video, Alt+S annotation, Escape exits).
+    // Keyboard shortcuts (Alt+C pin, Alt+V video, Alt+S annotation, Alt+H highlight intent, Escape exits).
     defineShortcuts({
         alt_c: () => { store.mode === 'pin' ? exitCurrentMode() : activatePin() },
         alt_v: () => { store.mode === 'video' ? exitCurrentMode() : activateVideo() },
         alt_s: () => { store.mode === 'annotation' ? exitCurrentMode() : activateAnnotation() },
+        alt_h: () => { toggleHighlightIntent() },
         escape: {
             usingInput: false,
             handler: () => {
                 if (store.report.pending) {
                     store.report.pending = null
                     resumePinHighlight()
+                } else if (store.highlightIntent) {
+                    store.highlightIntent = false
                 } else if (store.mode !== null && store.mode !== 'annotation') {
                     exitCurrentMode()
                 }
@@ -226,6 +268,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('resize', _onResize)
+    document.removeEventListener('mouseup', _onHighlightIntentMouseUp)
     destroy()
 })
 </script>

@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
-const { capturedEditorProps, mentionMenuProps } = vi.hoisted(() => ({
+const { capturedEditorProps, mentionMenuProps, suggestionMenuProps, capturedExtensions } = vi.hoisted(() => ({
     capturedEditorProps: {
         value: undefined as { handlePaste?: (view: unknown, event: unknown) => boolean } | undefined,
     },
     mentionMenuProps: {
         value: undefined as { items?: unknown[] } | undefined,
+    },
+    suggestionMenuProps: {
+        value: undefined as { items?: unknown[] } | undefined,
+    },
+    capturedExtensions: {
+        value: undefined as { name?: string; options?: { reselect?: boolean } }[] | undefined,
     },
 }))
 
@@ -19,15 +25,23 @@ const { capturedEditorProps, mentionMenuProps } = vi.hoisted(() => ({
 vi.mock('@nuxt/ui/components/Editor.vue', () => ({
     default: {
         name: 'UEditorStub',
-        props: ['editorProps'],
-        setup(props: { editorProps: { handlePaste?: (view: unknown, event: unknown) => boolean } }) {
+        props: ['editorProps', 'extensions'],
+        setup(props: { editorProps: { handlePaste?: (view: unknown, event: unknown) => boolean }; extensions: { name?: string; options?: { reselect?: boolean } }[] }) {
             capturedEditorProps.value = props.editorProps
+            capturedExtensions.value = props.extensions
         },
         template: '<div class="ueditor-stub"><slot :editor="{}" :handlers="{}" /></div>',
     },
 }))
 vi.mock('@nuxt/ui/components/EditorSuggestionMenu.vue', () => ({
-    default: { name: 'UEditorSuggestionMenuStub', template: '<div class="ueditor-suggestion-menu-stub" />' },
+    default: {
+        name: 'UEditorSuggestionMenuStub',
+        props: ['items'],
+        setup(props: { items?: unknown[] }) {
+            suggestionMenuProps.value = props
+        },
+        template: '<div class="ueditor-suggestion-menu-stub" />',
+    },
 }))
 vi.mock('@nuxt/ui/components/EditorMentionMenu.vue', () => ({
     default: {
@@ -192,5 +206,51 @@ describe('Editor mention menu', () => {
         expect(mentionMenuProps.value?.items).toEqual([
             { id: 'u1', label: 'Ada', avatar: { alt: 'Ada' } },
         ])
+    })
+})
+
+describe('Editor highlight suggestion gating', () => {
+    function suggestionKinds(): string[] {
+        const groups = (suggestionMenuProps.value?.items ?? []) as { kind?: string }[][]
+        return groups.flat().map(item => item.kind).filter((kind): kind is string => !!kind)
+    }
+
+    it('omits the highlight item for composers without a handler', () => {
+        mountEditor()
+
+        expect(suggestionKinds()).not.toContain('highlight')
+    })
+
+    it('keeps the highlight item when the composer supplies its handler', () => {
+        mountEditor({
+            props: {
+                handlers: {
+                    highlight: {
+                        canExecute: () => true,
+                        isActive: () => false,
+                        execute: () => ({ run: () => {} }),
+                    },
+                },
+            },
+        })
+
+        expect(suggestionKinds()).toContain('highlight')
+    })
+})
+describe('Editor highlight reselect gating', () => {
+    function highlightExtension() {
+        return capturedExtensions.value?.find(extension => extension.name === 'highlight')
+    }
+
+    it('configures the highlight extension with reselect off by default', () => {
+        mountEditor()
+
+        expect(highlightExtension()?.options?.reselect).toBe(false)
+    })
+
+    it('enables reselect when the composer passes its handler', () => {
+        mountEditor({ props: { onHighlightReselect: () => {} } })
+
+        expect(highlightExtension()?.options?.reselect).toBe(true)
     })
 })

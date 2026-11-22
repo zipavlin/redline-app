@@ -15,11 +15,6 @@ export const listsSuggestionItems = [
         label: 'Numbered List',
         icon: 'i-lucide-list-ordered',
     },
-    {
-        kind: 'taskList',
-        label: 'Task List',
-        icon: 'i-lucide-list-todo',
-    },
 ] satisfies EditorSuggestionMenuItem[]
 
 export const insertsSuggestionItems = [
@@ -28,8 +23,8 @@ export const insertsSuggestionItems = [
         label: 'Insert',
     },
     {
-        kind: 'blockquote',
-        label: 'Blockquote',
+        kind: 'highlight',
+        label: 'Highlight',
         icon: 'i-lucide-text-quote',
     },
     {

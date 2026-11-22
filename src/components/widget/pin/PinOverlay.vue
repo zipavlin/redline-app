@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useStore } from '@/composables/useStore'
+import type { WidgetStore } from '@/store/widget'
 
+const store = useStore<WidgetStore>()
 const overlayEl = ref<HTMLElement>()
 const highlightEl = ref<HTMLElement>()
 const touchConfirmEl = ref<HTMLElement>()
+
+/** Highlight intent/capture needs the page selectable: never swallow its pointer events. */
+const passesPointerEvents = computed(() => store.highlightCapture || store.highlightIntent)
 
 defineExpose({ overlayEl, highlightEl, touchConfirmEl })
 </script>
@@ -13,7 +19,8 @@ defineExpose({ overlayEl, highlightEl, touchConfirmEl })
     <div
         ref="overlayEl"
         data-component="pin-overlay"
-        class="fixed inset-0 cursor-crosshair z-[3] pointer-events-auto"
+        class="fixed inset-0 cursor-crosshair z-[3]"
+        :class="passesPointerEvents ? 'pointer-events-none' : 'pointer-events-auto'"
         style="display:none"
     />
 

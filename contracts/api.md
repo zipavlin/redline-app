@@ -1,4 +1,4 @@
-# Redline API - Endpoint Reference (v3)
+# Redline API - Endpoint Reference (v4)
   denial - no marker).
 
 Base URL: `{api}` = `/{redline.path}/api`, default `/redline/api`.
@@ -45,7 +45,7 @@ Rate-limited (`throttle:redline-bootstrap`, 120/min/IP). Capability manifest
 fetched by widget+dashboard at mount. No auth, no CSRF.
 
 Response `200` - see `bootstrap.md` and `bootstrap.schema.json` for the full
-shape. `"version": 3` (int), `features` (string[]), `capabilities.auth.*`,
+shape. `"version": 4` (int), `features` (string[]), `capabilities.auth.*`,
 `capabilities.mail.configured`, `csrf.{cookie,header}`.
 
 ---
@@ -284,7 +284,7 @@ Response: pagination envelope; each row base = `id`, `status`, `priority`
 (default `"normal"`), `due_at` (`null` when unset), `created_at`. `priority` and
 `due_at` are base-row fields, never include-gated. `due_at` is always serialized as
 the true UTC instant (RFC3339 with `Z`) regardless of the host application's
-configured timezone. `body`, `title`, `pin`, `element`, `url`, `location`, `browser`, `author`,
+configured timezone. `body`, `title`, `pin`, `element`, `url`, `location`, `system`, `author`,
 `screenshot`, `video`, `comments`, `*_count`/`*_exists` projections are
 include-gated.
 
@@ -294,8 +294,9 @@ tab counts - typically sent **without** `filter[status]` so counts stay stable.
 
 ### GET /report/{report} - cookie | bearer
 Grammar: `include[]`. **Side effect:** viewing a `new` report as a developer/
-admin sets it to `noticed` (auto-acknowledge). `browser` is developer-only
-(`user_agent` is always stripped, even for developers).
+admin sets it to `noticed` (auto-acknowledge). `system` is include-only and
+developer-only (see `system.md`); `browser.user_agent` is always stripped,
+even for developers.
 
 ### POST /report - cookie | bearer | **guest** (when `redline.auth.guest=true`)
 Body:
@@ -310,16 +311,23 @@ Body:
     "scroll_x": 0, "scroll_y": 0             // optional numbers
   },
   "element": "div.product-card",              // optional string
-  "browser": { "...": "..." },                // optional object (any keys)
+  "system": { ... },                          // optional section map - see system.md
   "priority": "normal",                       // optional, low|normal|high|critical
   "due_at": "2026-07-03T17:00:00Z"            // optional RFC3339; any offset, normalized to UTC server-side
 }
 ```
+- `system` is the contributor map specified in `system.md`. A wrong type for
+  it is a `422`; content violations are dropped with a logged warning and the
+  report still files; a received `server` section is dropped (the backend
+  owns and rewrites it).
 - `201` - the created report row (`fresh()->toArray()`): `id`, `status: "new"`,
   `priority` (the submitted value, or `"normal"` when omitted),
   `due_at` (the submitted value, or `null` when omitted), `author_id`,
-  `url`, `location`, `body`, `pin`, `element`, `browser`,
-  `created_at`, `updated_at`. No includes are applied to this response.
+  `url`, `location`, `body`, `pin`, `element`,
+  `created_at`, `updated_at` - plus `system` only when the caller is a
+  developer, through the developer-gated projection of `system.md` (a
+  reporter's response carries no `system` key; `browser.user_agent` is
+  stripped for every role). No includes are applied to this response.
 - Guest mode: anonymous POST /report is attributed to the shared Guest user
   (`guest@redline.local`), gated by the guest-origin allowlist and the
   `redline-guest` rate limiter (see auth.md). Otherwise `403` with the `error: "unauthenticated"` marker (v3 - see `errors.md`).
@@ -328,7 +336,8 @@ Body:
 - `429` - guest `{ "message": "Too many requests." }`.
 
 ### PATCH /report/{report} - cookie | bearer (author only)
-Body: `body` (required, sanitized). `200` - updated row (fresh, no includes).
+Body: `body` (required, sanitized). `200` - updated row (fresh, no includes;
+`system` follows the same developer-gated projection as the create response).
 `403` if not the author.
 
 ### DELETE /report/{report} - cookie | bearer (owner or admin)
@@ -432,8 +441,9 @@ server-side (`Carbon::parse()->utc()`), so the stored value is always UTC.
   `sort[priority]=desc` puts `critical` first), `due_at` (NULLs sort LAST in
   both directions), `location`
   (default `created_at desc, id desc`).
-- includable: `title`, `body`, `pin`, `element`, `url`, `location`; `browser`
-  (developer gate); `author` (attrs `id,name,email`, default `id,name`);
+- includable: `title`, `body`, `pin`, `element`, `url`, `location`; `system`
+  (developer gate - include-only, never filterable, sortable or aggregatable;
+  see `system.md`); `author` (attrs `id,name,email`, default `id,name`);
   `screenshot` (`:exists`, attrs `id,url`); `video` (`:exists`, attrs `id,url`);
   `comments` (`:count`, `:exists`, fixed nested shape with `author: {id,name}`);
   `members` (bare form via resolver to rows of `{id,name,initials}`, author

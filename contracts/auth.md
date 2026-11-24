@@ -1,4 +1,4 @@
-# Authentication Contract (v3)
+# Authentication Contract (v4)
 
 ## Overview
 
@@ -18,7 +18,7 @@ The middleware reads the Bearer header **first**, then falls back to the
 cookie; the query string is intentionally **not** accepted (leaks into
 logs/Referer).
 
-Every request the v3 frontend sends additionally carries
+Every request the v4 frontend sends additionally carries
 `X-Requested-With: XMLHttpRequest`. It is not CORS-safelisted, so a
 cross-origin/cloud host must allow `x-requested-with` in
 `Access-Control-Allow-Headers` (a preflight already happens because of
@@ -86,7 +86,7 @@ loaded and sends `credentials: 'same-origin'`.
 
 ### Me
 
-`GET /auth/me` is the frontend's session probe, and in v3 it never emits
+`GET /auth/me` is the frontend's session probe, and it never emits
 HTTP 401 (see `errors.md`):
 
 - no credentials presented (no `redline_token` cookie **and** no

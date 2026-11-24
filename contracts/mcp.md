@@ -1,20 +1,19 @@
-# Redline MCP Server (v3)
+# Redline MCP Server (v4)
 
 Base URL: `{mcp}` = `/{redline.path}/api/mcp`, default `/redline/api/mcp`
 (host knob `REDLINE_PATH` / `config('redline.path')`).
 
-An additive MCP (Model Context Protocol) surface on top of the v3 HTTP API. It
+An additive MCP (Model Context Protocol) surface on top of the v4 HTTP API. It
 lets AI agents (Claude Code, OpenCode, Codex) read and write Redline reports
 through the same data model and permission model the HTTP endpoints expose. MCP
-semantics are unchanged in v3: the route keeps HTTP 401 and the
+semantics are unchanged: the route keeps HTTP 401 and the
 `WWW-Authenticate: Bearer` challenge because browser-inert MCP clients expect
 401 semantics - the removal of 401 from the browser API surface does not apply
-to it. The MCP surface is additive, so the wire version **stays 3**: per the
-versioning policy in `README.md`, additive changes (new optional request
-fields, new filters, new endpoints the frontend can ignore) are
-contract-compatible and may ship without a coordinated release. The bootstrap
-payload gains no MCP-specific field - the v3 `version` bump follows the HTTP
-contract, not the MCP surface (see `bootstrap.md`).
+to it. The MCP surface itself is additive, but v4 is a breaking HTTP change
+(the report `browser` field became `system` - see `system.md`), so the wire
+version **moves to 4** with the HTTP contract: per the versioning policy in
+`README.md`, the bootstrap `version` integer is bumped. The bootstrap
+payload gains no MCP-specific field (see `bootstrap.md`).
 
 No non-laravel backend implements this surface: `redline-laravel` (Composer
 package `zipavlin/redline`), built on the official `laravel/mcp` package, is
@@ -121,7 +120,7 @@ JWT session (`auth.md`):
 
 | Gate | Same as HTTP |
 |---|---|
-| developer+ for browser metadata and emails | developer+ (admin counts as developer) |
+| developer+ for `system` metadata and emails | developer+ (admin counts as developer) |
 | author-only body edits | author only |
 | owner / developer+ for status and media | developer+ or owner |
 | admin-only `/user` endpoints (`GET /user` LIST excepted) | admin only |
@@ -215,9 +214,9 @@ Inputs:
 the `new` → `noticed` auto-acknowledge side effect** (see `api.md`). The
 optional `mark_noticed` input performs that transition explicitly when `true`.
 
-Output: the core report fields plus `pin`, `element`, browser metadata
-serialized through the same boundary as HTTP (`user_agent` is **always**
-stripped - see section 4), the author, the members, media metadata including
+Output: the core report fields plus `pin`, `element`, `system` serialized
+through the same developer-gated projection as HTTP (`user_agent` is **always**
+stripped - see section 4 and `system.md`), the author, the members, media metadata including
 the video entry (`id`, `url` - the video model carries nothing else) and
 `comments_count`. `due_at` follows the existing UTC-normalization semantics
 (`api.md`).
@@ -392,8 +391,10 @@ Per-role visibility gates match the HTTP gates:
 - `user_agent` is **never** exposed on any surface.
 - Emails appear only where the HTTP gates already allow them: the `author`
   include's `email` attribute (any approved reporter - see `api.md`) and
-  `user_list`'s per-row `email` for developer tokens. Expanded browser metadata
-  stays behind the developer+ `browser` include gate.
+  `user_list`'s per-row `email` for developer tokens. Expanded `system` stays
+  behind the developer+ `system` include gate (`report_get` only:
+  `report_list` gains no `system` and `report_create` accepts none - see
+  `system.md`).
 - Unknown/unauthorized requests are never silently broadened.
 
 **Feature gating:** the route is gated only by the `mcp` feature (section 1).
@@ -405,11 +406,13 @@ the HTTP `POST` endpoints.
 
 ## 5. Version and compatibility
 
-The wire version **stays 3**. MCP semantics are unchanged: the MCP route keeps
+The wire version **moves to 4** with the HTTP contract: v4 is a breaking HTTP
+change (the report `browser` field became `system` - see `system.md`), so the
+bootstrap `version` integer is bumped even though MCP itself changed nothing.
+MCP semantics are unchanged: the MCP route keeps
 HTTP 401 and the `WWW-Authenticate: Bearer` challenge because browser-inert MCP
 clients expect 401 semantics - the removal of 401 from the browser API surface
-does not apply to it. The MCP surface is additive: the bootstrap payload gains
-no MCP-specific field and MCP additions need no coordinated release. Per the
+does not apply to it. MCP additions need no coordinated release. Per the
 versioning policy in `README.md`: additive changes - new optional request
 fields, new filters, new endpoints the frontend can ignore - are
 contract-compatible and may ship without a coordinated release. Adding tools or

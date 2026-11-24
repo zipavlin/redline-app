@@ -1,4 +1,4 @@
-# Redline Query Grammar (v3)
+# Redline Query Grammar (v4)
 
 Generic REST grammar shared by the collection endpoints of `report` and
 `user`. Implemented in `redline-laravel` `src/Http/Query/*`; each resource
@@ -106,7 +106,7 @@ are per-resource; a disallowed operator 422s with a message naming the target.
 - **Projections**: `include[]=comments:count` adds `comments_count`;
   `include[]=screenshot:exists` adds `screenshot_exists`.
 - **Gates**: some includes are role-gated and *silently omitted* (not an
-  error) - e.g. `browser` for non-developers.
+  error) - e.g. `system` for non-developers.
 - **Accessor dependencies**: requesting an attribute whose accessor reads
   another column auto-includes the dependency (e.g. `initials` needs `name`;
   screenshot `url` needs `report_id` + `id`).

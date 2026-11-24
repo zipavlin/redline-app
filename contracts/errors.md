@@ -1,4 +1,4 @@
-# Error Envelope (v3)
+# Error Envelope (v4)
 
 v3 removes HTTP 401 from the Redline browser API surface entirely: on
 Basic-Auth-protected hosts a browser pops its native authentication dialog on

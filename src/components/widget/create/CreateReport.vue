@@ -13,6 +13,7 @@ import { usePinAnchor } from '@/composables/usePinAnchor'
 import { getPinCoordinates } from '@/core/pin'
 import { isHtmlEmpty } from '@/core/text'
 import { captureTextSelection } from '@/core/text-selection'
+import { collectSystemSections } from '@/core/system'
 import { findEmptyHighlight, highlightNodeHTML } from '@/components/shared/ui/editor/highlightNode'
 import { pageToViewport, pinToElementPixels, pinToPagePixels } from '@/domain/pin'
 import { useCreateReport } from '@/resources/report/mutations'
@@ -52,6 +53,8 @@ const isMembersOpen = ref(false)
 // Draft deadline - guests may set due_at at create (mirrors priority), so it is ungated.
 const selectedDueAt = ref<string | null>(null)
 const isDueOpen = ref(false)
+// Host callback sections, collected once when the composer opens.
+const system = ref<Record<string, unknown>>({})
 // The composer popover closes on an outside pointerdown, which fires before a nested
 // popover's option click - keep it non-dismissible while any nested popover is open.
 const isPriorityOpen = ref(false)
@@ -178,6 +181,8 @@ const { reference, side } = usePinAnchor({
 watch(() => store.report.pending, (pinData) => {
     document.removeEventListener('scroll', _onPendingScroll)
     if (!pinData) return
+    // Host callbacks run at composer open with the selected element.
+    system.value = collectSystemSections(pinData.element instanceof Element ? pinData.element : null)
     scrollTick.value++
     document.addEventListener('scroll', _onPendingScroll, { passive: true })
     _enter()
@@ -258,6 +263,7 @@ async function onSubmit() {
             pin: store.report.pending?.pin ?? null,
             element: store.report.pending?.element ?? null,
             screenshot,
+            system: system.value,
         })
         // Mentioned users join the explicitly picked ones (deduped) as members.
         await assign(saved.id, body.value, selectedMemberIds.value)

@@ -18,7 +18,7 @@ describe('WIDGET_LIST_INCLUDE', () => {
 describe('WIDGET_DETAIL_INCLUDE', () => {
     it('locks the widget detail include contract (full payload + author name)', () => {
         expect(WIDGET_DETAIL_INCLUDE).toEqual({
-            'include[]': ['pin', 'element', 'title', 'body', 'browser', 'comments', 'location', 'url', 'members'],
+            'include[]': ['pin', 'element', 'title', 'body', 'system', 'comments', 'location', 'url', 'members'],
             'include[author]': 'id,name',
             'include[screenshot]': 'url',
             'include[video]': 'url',
@@ -38,7 +38,7 @@ describe('DASHBOARD_LIST_INCLUDE', () => {
 describe('DASHBOARD_DETAIL_INCLUDE', () => {
     it('locks the dashboard detail include contract (full payload + author email)', () => {
         expect(DASHBOARD_DETAIL_INCLUDE).toEqual({
-            'include[]': ['title', 'body', 'browser', 'comments', 'location', 'url', 'members'],
+            'include[]': ['title', 'body', 'system', 'comments', 'location', 'url', 'members'],
             'include[author]': 'id,name,email',
             'include[screenshot]': 'url',
             'include[video]': 'url',

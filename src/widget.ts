@@ -17,8 +17,9 @@
  * Attributes carry only transport/placement config (api/dashboard/csrf/theme/
  * position/expanded); capability flags (features, guest mode, auth provider
  * settings, mail status) are fetched at mount from `GET /redline/api/bootstrap`
- * and fail closed if unreachable. There is no `new Redline({...})` constructor
- * and no `redline:ready` handshake anymore.
+ * and fail closed if unreachable. There is no `new Redline({...})` constructor;
+ * the only ready signal is `redline-ready`, fired once the system-callback API
+ * is installed.
  */
 import { defineCustomElement } from 'vue'
 import { createPinia } from 'pinia'
@@ -27,6 +28,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { vueQueryOptions } from '@/core/api/query-client'
+import { installCapture } from '@/core/diagnostics'
 import Widget from '@/components/widget/Widget.ce.vue'
 
 /**
@@ -34,6 +36,13 @@ import Widget from '@/components/widget/Widget.ce.vue'
  * root by prepending it to the component's styles (component <style> still wins).
  */
 import css from '../css/redline.css?inline'
+
+// Eager capture install: the injected production script tag carries
+// data-redline-capture when the backend feature is on, so capture starts ahead
+// of the host's mount window. document.currentScript is null under dev ESM and
+// deferred evaluation; those installs come from the bootstrap gate in
+// Widget.ce.vue instead.
+if (document.currentScript?.hasAttribute('data-redline-capture')) installCapture()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ;(Widget as any).styles = [css, ...((Widget as { styles?: string[] }).styles || [])]

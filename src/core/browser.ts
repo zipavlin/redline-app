@@ -1,7 +1,6 @@
 export interface Browser {
     name: string
     version: string
-    os: string
     viewport_width: number
     viewport_height: number
     device_pixel_ratio?: number
@@ -36,18 +35,21 @@ export function getBrowserDetails() {
 }
 
 /**
- * Capture current browser environment for report submission.
+ * The widget's `system` sections: `browser` without an `os` key, and `os` as
+ * `{ name }` only - UA parsing rarely yields a reliable OS version.
  */
-export function getBrowserInfo(): Browser {
-    const browserDetails = getBrowserDetails()
+export function getSystemSections(): { browser: Browser; os: { name: string } } {
+    const details = getBrowserDetails()
     return {
-        name:               browserDetails.name,
-        version:            browserDetails.version,
-        os:                 browserDetails.os,
-        viewport_width:     window.innerWidth,
-        viewport_height:    window.innerHeight,
-        device_pixel_ratio: window.devicePixelRatio || 1,
-        user_agent:         navigator.userAgent,
+        browser: {
+            name:               details.name,
+            version:            details.version,
+            viewport_width:     window.innerWidth,
+            viewport_height:    window.innerHeight,
+            device_pixel_ratio: window.devicePixelRatio || 1,
+            user_agent:         navigator.userAgent,
+        },
+        os: { name: details.os },
     }
 }
 

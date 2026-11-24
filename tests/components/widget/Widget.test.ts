@@ -53,6 +53,9 @@ vi.mock('@/components/shared/ui/ConfirmDialog.vue', () => ({ default: { template
 vi.mock('@/components/widget/walkthrough/WalkthroughPrompt.vue', () => ({ default: { template: '<div />' } }))
 
 import Widget from '@/components/widget/Widget.ce.vue'
+import { collectSystemSections } from '@/core/system'
+import { fetchBootstrap, type BootstrapResponse } from '@/core/bootstrap'
+import { buildConsoleSection, buildDiagnosticsSections, installCapture, setCaptureRecording } from '@/core/diagnostics'
 
 type ShortcutMap = {
     alt_c: () => void
@@ -68,6 +71,11 @@ async function mountWidget() {
     return shortcuts.value as ShortcutMap
 }
 
+const pageError = console.error
+const pageFetch = globalThis.fetch
+const pageOpen = XMLHttpRequest.prototype.open
+const pageSend = XMLHttpRequest.prototype.send
+
 afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
@@ -75,6 +83,11 @@ afterEach(() => {
     storeMock.report.pending = null
     storeMock.auth.user = { id: 'u1', name: 'Ada', email: 'ada@test.dev', role: 'reporter' }
     document.body.innerHTML = ''
+    delete (window as { Redline?: unknown }).Redline
+    console.error = pageError
+    globalThis.fetch = pageFetch
+    XMLHttpRequest.prototype.open = pageOpen
+    XMLHttpRequest.prototype.send = pageSend
     vi.restoreAllMocks()
 })
 
@@ -182,5 +195,87 @@ describe('Widget highlight intent', () => {
 
         expect(storeMock.report.pending).toBe(pending)
         expect(storeMock.highlightIntent).toBe(false)
+    })
+})
+
+describe('Widget system callback registration', () => {
+    it('installs the API before announcing redline-ready', async () => {
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete')
+        let detail: { onSystemData?: (fn: (element: Element | null) => unknown) => void } | undefined
+        const heard = vi.fn((event: Event) => {
+            detail = (event as CustomEvent).detail
+        })
+        window.addEventListener('redline-ready', heard, { once: true })
+
+        await mountWidget()
+
+        expect(heard).toHaveBeenCalledTimes(1)
+        expect(detail).toBe(window.Redline)
+        detail!.onSystemData!(() => ({ page: { a: 1 } }))
+        expect(collectSystemSections(null)).toEqual({ page: { a: 1 } })
+    })
+})
+
+describe('Widget capture gate', () => {
+    const bootstrapWith = (features: string[]): BootstrapResponse => ({
+        version: 4,
+        features,
+        capabilities: {
+            guest_reporting: false,
+            auth: {
+                can_login: true,
+                can_register: false,
+                fields: [],
+                can_select_role: false,
+                requires_approval: false,
+                requires_email_verification: false,
+                login_mode: 'credentials',
+            },
+            mail: { configured: false },
+        },
+        csrf: { cookie: 'redline_csrf', header: 'X-Redline-CSRF' },
+    })
+
+    it('without diagnostics a bootstrap never installs capture and an unreachable one decides nothing', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        vi.mocked(fetchBootstrap).mockResolvedValue(bootstrapWith(['comments']))
+
+        await mountWidget()
+
+        console.error('not captured')
+        expect(buildConsoleSection()).toEqual([])
+        expect(console.error).toBe(errorSpy)
+
+        vi.mocked(fetchBootstrap).mockResolvedValue(null)
+
+        await mountWidget()
+
+        console.error('still uncaptured')
+        expect(buildConsoleSection()).toEqual([])
+        expect(console.error).toBe(errorSpy)
+    })
+
+    it('an eagerly installed capture keeps its load-time records through a bootstrap that confirms diagnostics', async () => {
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        // The test above left the file-scoped gate off; on a fresh page recording starts at install.
+        setCaptureRecording(false)
+        setCaptureRecording(true)
+        installCapture()
+
+        console.error('load-time failure')
+
+        vi.mocked(fetchBootstrap).mockResolvedValue(bootstrapWith(['diagnostics']))
+        await mountWidget()
+
+        const eagerRecord = [{ timestamp: expect.any(String), message: 'load-time failure' }]
+        expect(buildConsoleSection()).toEqual(eagerRecord)
+        expect(buildDiagnosticsSections().console).toEqual(eagerRecord)
+
+        // An unreachable bootstrap decides nothing: the eager window survives.
+        vi.mocked(fetchBootstrap).mockResolvedValue(null)
+        await mountWidget()
+
+        expect(buildConsoleSection()).toEqual(eagerRecord)
     })
 })

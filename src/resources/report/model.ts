@@ -7,7 +7,6 @@ import type { Screenshot } from '@/resources/screenshot/models'
 import type { Video } from '@/resources/video/models'
 import type { Author } from '@/resources/user/model'
 import type { Paginated } from '@/core/api/types'
-import type { Browser } from '@/core/browser'
 
 export interface Report {
     id: string
@@ -22,7 +21,7 @@ export interface Report {
     url?: string
     location?: string
     author?: Author | null
-    browser?: Browser
+    system?: Record<string, unknown> | null
     screenshot?: Screenshot
     video?: Video
     comments?: Comment[]

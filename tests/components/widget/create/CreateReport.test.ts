@@ -93,6 +93,7 @@ vi.mock('@/components/shared/ui/Editor.vue', () => ({
 }))
 
 import CreateReport from '@/components/widget/create/CreateReport.vue'
+import { registerSystemCallback } from '@/core/system'
 import PinOverlay from '@/components/widget/pin/PinOverlay.vue'
 import PriorityPopover from '@/components/shared/report/PriorityPopover.vue'
 import Toolbar from '@/components/widget/toolbar/Toolbar.vue'
@@ -968,5 +969,44 @@ describe('CreateReport highlight reselect', () => {
         expect(highlightPos(editor)).toBe(-1)
         expect(mounted.store.highlightCapture).toBe(false)
         editor.destroy()
+    })
+})
+
+/**
+ * The callback registered here stays in the '@/core/system' module registry
+ * for the rest of the file, so this describe must stay last.
+ */
+describe('CreateReport system sections', () => {
+    it('files browser, os and the callback section under system with no browser key', async () => {
+        stubCanvas()
+        registerSystemCallback(() => ({ page: { component: 'checkout' } }))
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+        })
+        const store = reactive(makeStore(['screenshots'], memberUser))
+        const api = membersApi()
+        wrapper = mount(CreateReport, {
+            global: {
+                plugins: [[VueQueryPlugin, { queryClient }]],
+                provide: { redline: { api, config: {} }, store },
+            },
+        })
+        // The composer opens on the pending change; callbacks run with the selected element now.
+        store.report.pending = { pin: { x: 10, y: 10 }, element: null }
+        await submitComposer(wrapper, false)
+
+        expect(api.report.store).toHaveBeenCalledTimes(1)
+        const payload = api.report.store.mock.calls[0][0] as Record<string, unknown>
+        const system = payload.system as Record<string, unknown>
+        expect(system.browser).toMatchObject({
+            name: expect.any(String),
+            viewport_width: expect.any(Number),
+            viewport_height: expect.any(Number),
+        })
+        expect(system.browser).not.toHaveProperty('os')
+        expect(system.os).toEqual({ name: expect.any(String) })
+        expect(system.page).toEqual({ component: 'checkout' })
+        expect(payload).not.toHaveProperty('browser')
+        expect(store.report.pending).toBeNull()
     })
 })

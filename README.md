@@ -92,7 +92,8 @@ Each pass produces one IIFE bundle (`vite.config.ts` uses lib+IIFE, one entry pe
   flags (features, guest mode, auth provider settings, mail status) are fetched at mount
   from the public `GET /{path}/api/bootstrap` and **fail closed** if unreachable. Element
   attributes carry only transport/placement config (`api`/`dashboard`/`csrf`/`theme`,
-  plus optional `position`/`expanded`). No constructor API and no ready handshake.
+  plus optional `position`/`expanded`). No constructor API and configuration is
+  attribute-only; `redline-ready` exists only to time callback registration.
 - **Dashboard** - a standalone Vue SPA mounted as the native custom element
   `<redline-dashboard>`, with `vue-router` (`createWebHistory` on the `dashboard` base
   path) and its own global stylesheet link. Routes: `/` (home), `/reports`,

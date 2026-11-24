@@ -23,6 +23,8 @@ import { applyBootstrap, fetchBootstrap, type BootstrapRuntimeConfig } from '@/c
 import { makeApi } from '@/resources/api'
 import { identity } from '@/core/storage'
 import { canCapture } from '@/core/browser'
+import { installCapture, setCaptureRecording } from '@/core/diagnostics'
+import { announceReady, installSystemCallbacks } from '@/core/system'
 import { captureTextSelection, highlightPin } from '@/core/text-selection'
 import { useWidgetStore } from '@/store/widget'
 import { useModeManager } from '@/composables/useModeManager'
@@ -127,6 +129,16 @@ void fetchBootstrap(client).then(bootstrap => {
             transport.setHeaderName(bootstrap.csrf.header)
         }
     }
+    // The bootstrap features list is the single on/off truth for capture, read
+    // once here - but only a resolved bootstrap decides: with `diagnostics` the
+    // no-marker path installs; without it an installed capture goes inert. An
+    // unreachable bootstrap decides nothing: the marker comes from the same
+    // server config as the features, so a failed fetch means the truth is
+    // momentarily unknown, not off, and the eager load-time window the marker
+    // exists for must survive. The no-marker path stays fail-safe - it never
+    // installed anything, so it records nothing either way.
+    if (bootstrap?.features.includes('diagnostics')) installCapture()
+    else if (bootstrap) setCaptureRecording(false)
     ready.value = true
 })
 
@@ -240,6 +252,7 @@ function _onHighlightIntentMouseUp(event: MouseEvent) {
 
 onMounted(() => {
     store.capabilities.capture = canCapture()
+    installSystemCallbacks()
 
     window.addEventListener('resize', _onResize)
     document.addEventListener('mouseup', _onHighlightIntentMouseUp)
@@ -264,6 +277,8 @@ onMounted(() => {
             },
         },
     })
+
+    announceReady()
 })
 
 onUnmounted(() => {

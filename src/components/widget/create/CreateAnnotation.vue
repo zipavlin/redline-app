@@ -14,6 +14,7 @@ import { pagePixelsToPin } from '@/domain/pin'
 import type { Priority } from '@/domain/priority'
 import { useCreateReport } from '@/resources/report/mutations'
 import { useAssignCreatedReportMembers } from '@/resources/report/mentions'
+import { collectSystemSections } from '@/core/system'
 import Annotation from '@/components/widget/create/annotation/Annotation.vue'
 import Crop from '@/components/widget/create/annotation/Crop.vue'
 import Body from '@/components/widget/create/annotation/Body.vue'
@@ -37,6 +38,8 @@ const captureViewport = ref<CaptureViewport | null>(null)
 const pendingPin = ref<{ x: number; y: number } | null>(null)
 const thumbnailUrl = ref('')
 const submitting = ref(false)
+// Host callback sections, collected once when the capture session opens.
+const system = ref<Record<string, unknown>>({})
 
 /**
  * Scroll lock for the whole annotate→crop→describe session (owned here so it survives
@@ -72,6 +75,7 @@ onUnmounted(() => {
 
 // Functions
 function _enter() {
+    system.value = collectSystemSections(null)
     isScrollLocked.value = true
     step.value = 'annotation'
     nextTick(() => {
@@ -165,6 +169,7 @@ async function onBodySubmit(body: string, priority: Priority, memberIds: string[
             dueAt,
             pin: pendingPin.value,
             screenshot,
+            system: system.value,
         })
         // Picked members + body mentions are assigned after the report exists.
         await assign(saved.id, body, memberIds)

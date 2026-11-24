@@ -16,7 +16,7 @@ import PopoverMenu from '@/components/shared/ui/PopoverMenu.vue'
 import MemberPopover from '@/components/shared/report/MemberPopover.vue'
 import DuePopover from '@/components/shared/report/DuePopover.vue'
 import StatusChanger from '@/components/shared/ui/StatusChanger.vue'
-import ReportDetailsBrowser from '@/components/widget/report/ReportDetailsBrowser.vue'
+import ReportDetailsSystem from '@/components/widget/report/ReportDetailsSystem.vue'
 import ReportDetailsScreenshot from '@/components/widget/report/ReportDetailsScreenshot.vue'
 import ReportDetailsVideo from '@/components/widget/report/ReportDetailsVideo.vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -29,8 +29,8 @@ const toast = useToast()
 
 // State
 const isEditing = ref(false)
-type DetailsPanel = 'browser' | 'screenshot' | 'video' | null
-const detailsPanel = ref<DetailsPanel>(store.auth.user?.isDeveloper ? 'browser' : null)
+type DetailsPanel = 'system' | 'screenshot' | 'video' | null
+const detailsPanel = ref<DetailsPanel>(store.auth.user?.isDeveloper ? 'system' : null)
 const draft = ref('')
 
 const addComment = useAddCommentMutation()
@@ -242,16 +242,16 @@ function openDetails(panel: DetailsPanel) {
                     <template #header>
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-1">
-                                <UTooltip text="Browser info" arrow>
+                                <UTooltip text="System info" arrow>
                                     <UButton
                                         v-if="store.auth.user?.isDeveloper"
                                         size="sm"
-                                        :variant="isPanel('browser') ? 'subtle' : 'soft'"
+                                        :variant="isPanel('system') ? 'subtle' : 'soft'"
                                         square
                                         icon="i-lucide-square-terminal"
-                                        aria-label="Browser info"
-                                        :color="isPanel('browser') ? 'primary' : 'neutral'"
-                                        @click="openDetails('browser')"
+                                        aria-label="System info"
+                                        :color="isPanel('system') ? 'primary' : 'neutral'"
+                                        @click="openDetails('system')"
                                     />
                                 </UTooltip>
                                 <UTooltip text="Screenshot" arrow>
@@ -289,7 +289,7 @@ function openDetails(panel: DetailsPanel) {
                         </div>
                     </template>
                     <template #body v-if="detailsPanel">
-                        <ReportDetailsBrowser v-if="isPanel('browser')" :report="store.report.active" />
+                        <ReportDetailsSystem v-if="isPanel('system')" :report="store.report.active" />
                         <ReportDetailsScreenshot v-else-if="isPanel('screenshot')" :report="store.report.active" />
                         <ReportDetailsVideo v-else-if="isPanel('video')" :report="store.report.active" />
                     </template>

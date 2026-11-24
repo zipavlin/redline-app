@@ -86,7 +86,7 @@ The popover shows:
 | Body | Rendered rich text; **Edit** (author only) swaps it for an inline editor - the popover is locked against dismissal while editing so a draft can't be lost, and `Escape` cancels the edit before it closes anything |
 | Status changer | Author or developer+ can move the report through the lifecycle; marking it **Resolved** shows a toast and closes the popover |
 | Element border | Developer-only - outlines the annotated element on the page so you can see exactly what was flagged |
-| Browser info | Developer-only - the reporter's user-agent details |
+| System panel | Developer-only - a collapsible tree of everything the report captured (browser, OS, and host-contributed sections) |
 | Screenshot / Video | Opens the attachment in a sub-panel, when the report has one |
 | Pagination | Developer-only, when more than one report is listed - walks the pins in on-page order ("n / m") |
 | Comments | Only if the backend enables the `comments` feature; a warning chip on the button shows the count |

@@ -81,7 +81,7 @@ Clicking a row opens the details drawer, which shows:
 - The report body. The author can edit it in place (pencil menu); the author or an admin can delete the report.
 - A status action, offered according to your role per [Roles](03-roles.md): developers and admins can set noticed, progress, or resolved; reporters (including the author) can set progress or done.
 - Comments, if the backend enables them.
-- Browser information, visible to developers.
+- System data, visible to developers: everything the report captured (browser, OS, and host-contributed sections) as an expandable tree.
 - A screenshot or video panel, when the report has one.
 - An **Open report on page** action (see below).
 

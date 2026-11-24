@@ -1,6 +1,7 @@
 import type { ApiResult } from '@/core/api/types'
 import type { ListParams } from '@/core/api/params'
 import type { AuthTransport } from '@/core/api/auth-transport'
+import { redlineFetch } from '@/core/diagnostics'
 
 export interface RequestOptions {
     body?: unknown
@@ -71,7 +72,7 @@ export class ApiClient {
 
         this.#transport.apply(init, headers)
 
-        const response = await fetch(url, init)
+        const response = await redlineFetch(url, init)
 
         const data = (await response.json().catch(() => null)) as T
         return { ok: response.ok, status: response.status, data }

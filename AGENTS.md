@@ -9,7 +9,7 @@ Frontend for Redline: the widget (floating Shadow-DOM bug-report toolbar for hos
 
 ## Policy
 
-- Contract source of truth: `contracts/` (currently version 3, 8 files). Breaking changes bump the contract version together with the backend wire version in `BootstrapController` and the parent `manifest.yaml`.
+- Contract source of truth: `contracts/` (currently version 4, 9 files). Breaking changes bump the contract version together with the backend wire version in `BootstrapController` and the parent `manifest.yaml`.
 - The built IIFE bundles in `dist/` → `public/` handoff are the release boundary (see parent); no `window.RedlineDashboard` API promises.
 
 ## Where things are
@@ -139,4 +139,8 @@ top-level layer** without updating `.dependency-cruiser.cjs`.
 - TypeScript strict via `tsconfig.json`; `@` alias for `src/`.
 - Do not import `core/` from `domain/`; do not reach into `store/`/`components/` from
   `resources/` (depcruise enforces this).
+- Never put ticket, decision or story references in code, comments, tests or docs - write
+  the reason in plain words instead.
+- Comments stay brief: a method description is one short summary of what it does; an
+  inline comment exists only for non-obvious code, an edge case or a workaround.
 

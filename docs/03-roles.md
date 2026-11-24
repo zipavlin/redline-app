@@ -8,7 +8,7 @@ Redline has four roles: `guest`, `reporter`, `developer`, and `admin` (defined i
 |---|---|---|
 | guest | anonymous visitor with no account | log in; create anonymous reports if the backend enables guest reporting |
 | reporter | registered author | create reports, edit their own report bodies, comment if the backend enables the comments feature, change status to `progress`/`done` |
-| developer | team member | everything a reporter can, plus `noticed`/`progress`/`resolved` status targets, the browser-info panel, the element-border highlight, and report pagination |
+| developer | team member | everything a reporter can, plus `noticed`/`progress`/`resolved` status targets, the system panel, the element-border highlight, and report pagination |
 | admin | team lead | everything a developer can, plus deleting any report and managing users on the dashboard Users page |
 
 ## Guest
@@ -28,7 +28,7 @@ To change a report's status, the user must be the author or a developer. What th
 `developer` (and `admin`, which also counts as a developer) gets everything a reporter has plus developer-only tooling on the open report:
 
 - Status targets `noticed`/`progress`/`resolved`, on top of what the author can do.
-- The browser-info panel, which shows the reporter's browser and environment details.
+- The system panel, which shows everything the report captured as a collapsible tree - the browser and OS sections first, then every other section the backend or the host page contributed, alphabetically. It stays developer-only.
 - The element-border highlight, which outlines the annotated element on the page.
 - Report pagination: jumping to the previous/next report on the page (also via Alt+Arrow keys).
 
@@ -59,6 +59,6 @@ The status changer only appears when at least one target is available, so an aut
 
 ## Where permissions are enforced
 
-The widget and dashboard mirror the backend's policy to gate the UI: buttons, panels, and navigation links are shown or hidden based on the user's role flags and report ownership (for example, the sidebar Users link renders only for admins, and the browser-info button only for developers). This is presentation only.
+The widget and dashboard mirror the backend's policy to gate the UI: buttons, panels, and navigation links are shown or hidden based on the user's role flags and report ownership (for example, the sidebar Users link renders only for admins, and the system panel button only for developers). This is presentation only.
 
 The backend enforces the real rules: every request is authorized server-side regardless of what the UI shows. In short: the UI hides what you can't do; the API rejects what you shouldn't. The per-operation access rules are documented in [auth.md](../contracts/auth.md) (edit is author-only, delete is owner-or-admin, status updates are developer-or-owner, user management is admin-only) and status transition validation in [api.md](../contracts/api.md).

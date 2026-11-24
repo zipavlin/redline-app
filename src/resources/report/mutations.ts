@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useApi } from '@/composables/useApi'
 import { useStore, type SharedStore } from '@/composables/useStore'
 import { getCleanUrl, getUrlKey } from '@/core/url'
-import { getBrowserInfo } from '@/core/browser'
+import { getSystemSections } from '@/core/browser'
+import { buildDiagnosticsSections } from '@/core/diagnostics'
 import { getCssSelector, resolveSelector } from '@/core/selector'
 import { pagePixelsToPin, pinToElementPixels } from '@/domain/pin'
 import type { Priority } from '@/domain/priority'
@@ -343,6 +344,8 @@ export interface CreateReportInput {
     element?: Element | null
     screenshot?: Blob | null
     video?: Blob | null
+    /** Host sections collected at composer open; the widget's owned sections are written last and win. */
+    system?: Record<string, unknown>
 }
 
 export function useCreateReport() {
@@ -355,7 +358,9 @@ export function useCreateReport() {
                 url: getCleanUrl(),
                 location: getUrlKey(),
                 body: input.body,
-                browser: getBrowserInfo(),
+                // Owned sections are written last so a caller cannot pre-claim them;
+                // the diagnostics buffers come last of all so no host section shadows them.
+                system: { ...input.system, ...getSystemSections(), ...buildDiagnosticsSections() },
             }
 
             if (input.priority) payload.priority = input.priority

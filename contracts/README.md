@@ -83,5 +83,5 @@ change may be authored here first as a spec the implementations then satisfy
 - `{api}` in a path means the API base URL: `/{redline.path}/api`
   (default `/redline/api`). Host config: `REDLINE_PATH` / `config('redline.path')`.
 - Every claim traces to the implementation read for version 3; the v4
-  `system` rules trace to the adopted architecture spine and are satisfied by
-  the implementation that follows them.
+  `system` rules were authored contract-first and are now satisfied by the
+  implementations.

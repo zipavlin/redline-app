@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('useCreateReport', () => {
-    it('posts url/location/body/browser to report store', async () => {
+    it('posts url/location/body/system to report store', async () => {
         window.history.pushState({}, '', '/issues/42?ref=home')
         const { api, result } = mountCreate()
         api.report.store.mockResolvedValue(okStore())
@@ -53,13 +53,33 @@ describe('useCreateReport', () => {
             location: '/issues/42?ref=home',
             body: '<p>hi</p>',
         })
-        expect(payload.browser).toMatchObject({
+        const system = payload.system as Record<string, unknown>
+        expect(system.browser).toMatchObject({
             name: expect.any(String),
-            os: expect.any(String),
             viewport_width: expect.any(Number),
             viewport_height: expect.any(Number),
         })
+        expect(system.browser).not.toHaveProperty('os')
+        expect(system.os).toEqual({ name: expect.any(String) })
         expect(saved).toEqual(savedReport)
+    })
+
+    it('writes the widget sections last so callbacks cannot claim browser or os', async () => {
+        const { api, result } = mountCreate()
+        api.report.store.mockResolvedValue(okStore())
+        await result.create.mutateAsync({
+            body: 'x',
+            system: { page: { route: '/checkout' }, browser: { name: 'Forged' }, os: { name: 'ForgedOS' } },
+        })
+        await flushPromises()
+
+        const payload = api.report.store.mock.calls[0][0] as Record<string, unknown>
+        const system = payload.system as Record<string, unknown>
+        expect(system.page).toEqual({ route: '/checkout' })
+        expect(system.browser).toMatchObject({ name: expect.any(String) })
+        expect(system.browser.name).not.toBe('Forged')
+        expect(system.os.name).not.toBe('ForgedOS')
+        expect(payload).not.toHaveProperty('browser')
     })
 
     it('adds a non-empty dueAt to the payload as due_at', async () => {
@@ -243,5 +263,34 @@ describe('useReportStatusMutation', () => {
         const { api, result } = mountResource((api) => ({ status: useReportStatusMutation() }), makeApi)
         api.report.status.mockResolvedValue({ ok: false, status: 500, data: null })
         await expect(result.status.mutateAsync({ id: 'r1', status: 'resolved' })).rejects.toThrow('Failed to change status')
+    })
+})
+
+describe('useCreateReport diagnostics sections', () => {
+    it('the system payload carries the buffered sections, the widget copies winning over host sections', async () => {
+        const diagnostics = await import('@/core/diagnostics')
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const originalFetch = globalThis.fetch
+        globalThis.fetch = vi.fn().mockResolvedValue(new Response('{}', { status: 500 })) as unknown as typeof fetch
+        try {
+            diagnostics.installCapture()
+            console.error('buffered failure')
+            await fetch('https://host.test/api')
+
+            const { api, result } = mountCreate()
+            api.report.store.mockResolvedValue(okStore())
+            await result.create.mutateAsync({
+                body: 'x',
+                system: { page: { route: '/x' }, console: [{ message: 'forged' }], network: [{ forged: true }] },
+            })
+            await flushPromises()
+
+            const payload = api.report.store.mock.calls[0][0] as { system: Record<string, unknown> }
+            expect(payload.system.page).toEqual({ route: '/x' })
+            expect(payload.system.console).toEqual([{ timestamp: expect.any(String), message: 'buffered failure' }])
+            expect((payload.system.network as unknown[])[0]).toMatchObject({ status: 500 })
+        } finally {
+            globalThis.fetch = originalFetch
+        }
     })
 })

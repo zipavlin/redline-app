@@ -12,6 +12,7 @@ import { pagePixelsToPin } from '@/domain/pin'
 import type { Priority } from '@/domain/priority'
 import { useCreateReport } from '@/resources/report/mutations'
 import { useAssignCreatedReportMembers } from '@/resources/report/mentions'
+import { collectSystemSections } from '@/core/system'
 import Record from '@/components/widget/create/video/Record.vue'
 import Review from '@/components/widget/create/video/Review.vue'
 import Body from '@/components/widget/create/video/Body.vue'
@@ -31,6 +32,8 @@ const isPaused = ref(false)
 const videoUrl = ref('')
 const submitting = ref(false)
 const pendingPin = ref<{ x: number; y: number } | null>(null)
+// Host callback sections, collected once when the recording session opens.
+const system = ref<Record<string, unknown>>({})
 
 let _videoCapture: VideoCapture | null = null
 let _blob: Blob | null = null
@@ -101,6 +104,7 @@ async function onSubmit(body: string, priority: Priority, memberIds: string[], d
             dueAt,
             pin: pendingPin.value,
             video: _blob,
+            system: system.value,
         })
         // Picked members + body mentions are assigned after the report exists.
         await assign(saved.id, body, memberIds)
@@ -120,6 +124,7 @@ function cancel() {
 }
 
 async function _start() {
+    system.value = collectSystemSections(null)
     _videoCapture = new VideoCapture()
     _blob = null
     _videoCapture.onTick = (secs: number, fmt: string) => {

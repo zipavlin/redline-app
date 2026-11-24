@@ -175,7 +175,7 @@ describe('useWidgetStore', () => {
         await store.openReport({ id: '1', status: 'new', created_at: '2024-01-01', pin: null })
 
         expect(redline.api.report.show).toHaveBeenCalledWith('1', expect.objectContaining({
-            'include[]': expect.arrayContaining(['pin', 'element', 'title', 'body', 'browser', 'comments', 'location', 'url']),
+            'include[]': expect.arrayContaining(['pin', 'element', 'title', 'body', 'system', 'comments', 'location', 'url']),
         }))
         expect(store.report.active).toEqual(expect.objectContaining({ id: '1', body: 'detail body', status: 'progress', title: 'detail title' }))
         expect(store.report.list[0]).toEqual(expect.objectContaining({ body: 'detail body', status: 'progress' }))
@@ -258,7 +258,7 @@ describe('useWidgetStore', () => {
 
         // Fetch path: show called for the detail fetch (plus once more via openReport).
         expect(redline.api.report.show).toHaveBeenCalledWith('42', expect.objectContaining({
-            'include[]': expect.arrayContaining(['pin', 'element', 'title', 'body', 'browser', 'comments', 'location', 'url']),
+            'include[]': expect.arrayContaining(['pin', 'element', 'title', 'body', 'system', 'comments', 'location', 'url']),
         }))
         expect(store.report.list.map(r => r.id)).toEqual(['42'])
         expect(store.report.active?.id).toBe('42')

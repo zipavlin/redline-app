@@ -20,7 +20,7 @@ import StatusChanger from '@/components/shared/ui/StatusChanger.vue'
 import PriorityBadge from '@/components/shared/report/PriorityBadge.vue'
 import Prose from '@/components/shared/ui/Prose.vue'
 import InlineEditor from '@/components/shared/ui/InlineEditor.vue'
-import ReportDetailsBrowser from '@/components/widget/report/ReportDetailsBrowser.vue'
+import ReportDetailsSystem from '@/components/widget/report/ReportDetailsSystem.vue'
 import ReportDetailsScreenshot from '@/components/widget/report/ReportDetailsScreenshot.vue'
 import ReportDetailsVideo from '@/components/widget/report/ReportDetailsVideo.vue'
 import ReportDetailsPagination from '@/components/widget/report/ReportDetailsPagination.vue'
@@ -36,7 +36,7 @@ import {Priority} from "@/domain/priority";
 const store = useStore<WidgetStore>()
 const toast = useToast()
 
-type DetailsPanel = 'browser' | 'screenshot' | 'video' | 'pagination' | 'comments' | null
+type DetailsPanel = 'system' | 'screenshot' | 'video' | 'pagination' | 'comments' | null
 
 // State
 const detailsPanel = ref<DetailsPanel>(null)
@@ -475,16 +475,16 @@ onUnmounted(clearReplayPaints)
                             @click="toggleElementBorder"
                         />
                     </UTooltip>
-                    <UTooltip text="Browser info" arrow>
+                    <UTooltip text="System info" arrow>
                         <UButton
                             v-if="store.auth.user?.isDeveloper"
                             size="sm"
-                            :variant="isPanel('browser') ? 'subtle' : 'soft'"
+                            :variant="isPanel('system') ? 'subtle' : 'soft'"
                             square
                             icon="i-lucide-square-terminal"
-                            aria-label="Browser info"
-                            :color="isPanel('browser') ? 'primary' : 'neutral'"
-                            @click="openDetails('browser')"
+                            aria-label="System info"
+                            :color="isPanel('system') ? 'primary' : 'neutral'"
+                            @click="openDetails('system')"
                         />
                     </UTooltip>
                     <UTooltip text="Screenshot" arrow>
@@ -554,7 +554,7 @@ onUnmounted(clearReplayPaints)
                     />
                 </template>
                 <template #details v-if="detailsPanel">
-                    <ReportDetailsBrowser v-if="isPanel('browser')" :report="store.report.active" />
+                    <ReportDetailsSystem v-if="isPanel('system')" :report="store.report.active" />
                     <ReportDetailsScreenshot v-else-if="isPanel('screenshot')" :report="store.report.active" />
                     <ReportDetailsVideo v-else-if="isPanel('video')" :report="store.report.active" />
                     <ReportDetailsPagination v-else-if="isPanel('pagination')" :report="store.report.active" @navigate="paginateToReport" />

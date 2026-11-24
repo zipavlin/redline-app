@@ -157,7 +157,7 @@ vi.mock('@/components/shared/report/DuePopover.vue', () => ({
         template: '<div class="due-popover-stub" :data-can-edit="String(canEdit)" />',
     },
 }))
-vi.mock('@/components/widget/report/ReportDetailsBrowser.vue', () => ({ default: { name: 'ReportDetailsBrowserStub', template: '<div />' } }))
+vi.mock('@/components/widget/report/ReportDetailsSystem.vue', () => ({ default: { name: 'ReportDetailsSystemStub', template: '<div />' } }))
 vi.mock('@/components/widget/report/ReportDetailsScreenshot.vue', () => ({ default: { name: 'ReportDetailsScreenshotStub', template: '<div />' } }))
 vi.mock('@/components/widget/report/ReportDetailsVideo.vue', () => ({ default: { name: 'ReportDetailsVideoStub', template: '<div />' } }))
 vi.mock('@/components/widget/report/ReportDetailsPagination.vue', () => ({ default: { name: 'ReportDetailsPaginationStub', props: ['report'], emits: ['navigate'], template: '<div />' } }))

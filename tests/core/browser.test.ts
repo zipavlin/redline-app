@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canCapture, getBrowserDetails, getBrowserInfo } from '@/core/browser'
+import { canCapture, getBrowserDetails, getSystemSections } from '@/core/browser'
 
 const EDGE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36 Edg/118.0.2088.76'
 const CHROME_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36'
@@ -67,21 +67,24 @@ describe('getBrowserDetails', () => {
     })
 })
 
-describe('getBrowserInfo', () => {
-    it('combines browser details with viewport and DPR', () => {
+describe('getSystemSections', () => {
+    it('composes the wire sections: browser without os, os as { name } only', () => {
         stubNavigator(EDGE_UA)
         Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
         Object.defineProperty(window, 'innerHeight', { value: 720, configurable: true })
         Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true })
 
-        expect(getBrowserInfo()).toEqual({
-            name: 'Edge',
-            version: '118',
-            os: 'Windows',
-            viewport_width: 1280,
-            viewport_height: 720,
-            device_pixel_ratio: 2,
-            user_agent: EDGE_UA,
+        // toEqual checks the exact key set: browser carries no `os` key (contract v4).
+        expect(getSystemSections()).toEqual({
+            browser: {
+                name: 'Edge',
+                version: '118',
+                viewport_width: 1280,
+                viewport_height: 720,
+                device_pixel_ratio: 2,
+                user_agent: EDGE_UA,
+            },
+            os: { name: 'Windows' },
         })
     })
 })

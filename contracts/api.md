@@ -1,4 +1,4 @@
-# Redline API - Endpoint Reference (v4)
+# Redline API - Endpoint Reference (v5)
   denial - no marker).
 
 Base URL: `{api}` = `/{redline.path}/api`, default `/redline/api`.
@@ -9,7 +9,7 @@ endpoints. Collection endpoints speak the generic query grammar - see
 
 - **public** - no token, no CSRF. Rate-limited (`throttle:redline-bootstrap` or `throttle:redline-auth`).
 - **cookie** - JWT in the HttpOnly `redline_token` cookie. State-changing methods (POST/PATCH/DELETE/PUT) additionally require double-submit CSRF: echo the `redline_csrf` cookie in the `X-Redline-CSRF` header (see `auth.md`). Middleware: `RedlineApiAuth` + `RedlineCsrf`.
-- **bearer** - `Authorization: Bearer <jwt>` accepted by the same middleware (cross-origin widget / future cloud). Bearer requests skip CSRF.
+- **bearer** - `Authorization: Bearer <jwt>` accepted by the same middleware (cross-origin widget). Bearer requests skip CSRF.
 
 ID format: UUID strings for all resources.
 
@@ -17,9 +17,10 @@ ID format: UUID strings for all resources.
 
 - `checkUser()` gates: any authenticated user passes `LIST`/`VIEW`/`CREATE`
   unless a role rule applies; `EDIT` = author only; `DELETE` = owner or admin;
-  `UPDATE` (status/move/media/priority/due) = developer+ (admin counts as developer) or
-  owner. Pending users and guests are blocked except guests may `CREATE` a
-  report in guest mode. See `auth.md`.
+  `UPDATE` (status change, priority, due date, pin move, member assignment,
+  media attach) = developer+ (admin counts as developer) or owner. Pending
+  users and guests are blocked except guests may `CREATE` a report in guest
+  mode. See `auth.md`.
 - `checkFeature()`: `screenshots`, `videos`, `comments` endpoints abort 403
   `"Feature disabled."` when the feature is **not** listed in `REDLINE_FEATURES`
   (opt-in - see `bootstrap.md`).
@@ -45,7 +46,7 @@ Rate-limited (`throttle:redline-bootstrap`, 120/min/IP). Capability manifest
 fetched by widget+dashboard at mount. No auth, no CSRF.
 
 Response `200` - see `bootstrap.md` and `bootstrap.schema.json` for the full
-shape. `"version": 4` (int), `features` (string[]), `capabilities.auth.*`,
+shape. `"version": 5` (int), `features` (string[]), `capabilities.auth.*`,
 `capabilities.mail.configured`, `csrf.{cookie,header}`.
 
 ---

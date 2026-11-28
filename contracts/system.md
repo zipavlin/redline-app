@@ -1,4 +1,4 @@
-# System Data - the report's `system` field (v4)
+# System Data - the report's `system` field (v5)
 
 v4 replaces the report's `browser` field with `system`. This is a breaking
 rename: the contract version, the bootstrap wire `version` and every

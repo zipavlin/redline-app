@@ -1,4 +1,4 @@
-# Error Envelope (v4)
+# Error Envelope (v5)
 
 v3 removes HTTP 401 from the Redline browser API surface entirely: on
 Basic-Auth-protected hosts a browser pops its native authentication dialog on
@@ -31,7 +31,7 @@ a top-level `message` is used as a summary fallback.
 | 404 | Not found / parent mismatch | `{ "message": "..." }` or Laravel default (empty) for aborts |
 | 409 | Conflict (media already attached) | `{ "message": "Screenshot already exists for this report." }` / `"Video already exists for this report."` |
 | 419 | CSRF token mismatch | `{ "message": "CSRF token mismatch." }` |
-| 422 | Validation / grammar / illegal transition | `{ "message": "...", "errors": { field: [string] } }` or auth-controller `{ "errors": ..., "pending": false }` |
+| 422 | Validation / grammar | `{ "message": "...", "errors": { field: [string] } }` or auth-controller `{ "errors": ..., "pending": false }` |
 | 429 | Rate limited | Laravel throttle: `{ "message": "Too Many Requests" }` + `Retry-After`; guest limiter: `{ "message": "Too many requests." }` (no header) |
 | 500 | Server error | Laravel default |
 

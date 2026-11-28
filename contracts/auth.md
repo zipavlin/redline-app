@@ -1,4 +1,4 @@
-# Authentication Contract (v4)
+# Authentication Contract (v5)
 
 ## Overview
 
@@ -9,7 +9,7 @@ prefix decoded):
   exclusively as an HttpOnly `redline_token` cookie, never in JSON bodies.
   JS cannot read it. State changes additionally require **double-submit
   CSRF**.
-- **Bearer (cross-origin widget / future cloud)** - `Authorization: Bearer
+- **Bearer (cross-origin widget)** - `Authorization: Bearer
   <jwt>`; skips CSRF. The frontend's `BearerTransport` never sends cookies
   and injects the token from `sessionStorage` key `redline_cloud_token`
   (`identity.getToken()`).
@@ -18,7 +18,7 @@ The middleware reads the Bearer header **first**, then falls back to the
 cookie; the query string is intentionally **not** accepted (leaks into
 logs/Referer).
 
-Every request the v4 frontend sends additionally carries
+Every request the frontend sends additionally carries
 `X-Requested-With: XMLHttpRequest`. It is not CORS-safelisted, so a
 cross-origin/cloud host must allow `x-requested-with` in
 `Access-Control-Allow-Headers` (a preflight already happens because of
@@ -163,8 +163,19 @@ only `CREATE` reports. Rules:
 | `CREATE` | any authenticated (guest allowed only in guest mode for reports) |
 | `EDIT` (body updates) | **author only** - developers/admins cannot rewrite others' bodies |
 | `DELETE` | owner **or** admin |
-| `UPDATE` (status / pin move / media attach) | developer+ (admin counts) **or** owner |
+| `UPDATE` (status change, priority, due date, pin move, member assignment, media attach) | developer+ (admin counts) **or** owner |
 | user management (`/user*`) | **admin only** (403 `"Admin access required."`) - **except `GET /user` (LIST)**, open to any authenticated user |
+
+Every `UPDATE` action - status change, priority, due date, pin move, member
+assignment, media attach - passes that one operation gate: developer+ (admin
+counts) **or** the report's owner. Status change adds a second layer on top of
+it: the target must also be in the per-role status target set - developer+ may
+set `noticed`, `progress`, `resolved`; a reporter/owner may set `progress`,
+`done` - and the lifecycle must allow the move, so a refusal lists the allowed
+targets (see `api.md`). Priority, due date and pin move have no transition
+graph. Member removal additionally lets a user without the `UPDATE` gate
+remove exactly themselves (approved, non-guest only), never anyone else. Media
+attach also requires the `screenshots` or `videos` feature to be enabled.
 
 `GET /user` (LIST) is deliberately open to any authenticated user so the widget
 member picker can assign reporters/developers; the base row is only
@@ -173,9 +184,10 @@ explicitly requested via `include[]`, so relaxing LIST leaks nothing by default.
 All other user endpoints (VIEW `/user/{user}`, `/user/aggregate`,
 store/update/destroy/approve/reset-password) stay admin-only.
 
-Pending users are blocked from everything; guests are blocked from everything
-except creating reports in guest mode. Status transitions additionally follow
-the lifecycle chain (see `api.md`).
+Pending users are blocked from everything; the shared guest submitter - an
+anonymous visitor in guest mode - may only create reports, while a guest-role
+account outside guest mode is treated as an ordinary non-developer identity.
+Status transitions additionally follow the lifecycle chain (see `api.md`).
 
 ## Not yet implemented
 

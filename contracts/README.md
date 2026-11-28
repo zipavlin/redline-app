@@ -1,4 +1,4 @@
-# Redline API Contract - version 4
+# Redline API Contract - version 5
 
 This directory is the **contract source** for the Redline frontend
 (`redline-app`: widget + dashboard). It is the authoritative statement of what
@@ -7,7 +7,7 @@ is extracted from the *actual implemented code* - the current backend
 (`redline-laravel`, Composer package `zipavlin/redline`) is the reference
 implementation - and never invented from a design doc, except that a breaking
 change may be authored here first as a spec the implementations then satisfy
-(v4's `system` rules were; see How to update this contract).
+(v5's `files` removal and v4's `system` rules were; see How to update this contract).
 
 ## Ownership
 
@@ -18,7 +18,7 @@ change may be authored here first as a spec the implementations then satisfy
   this contract has been verified against (routes, controllers, middleware,
   query grammar, config read directly from its source).
 - The backend is swappable in parts (storage provider, guard provider, auth
-   provider) but the **HTTP surface** documented here is fixed for version 4.
+   provider) but the **HTTP surface** documented here is fixed for version 5.
 - Anything the contract marks **"not yet implemented"** is a known gap in the
   backend - the frontend may carry transport/types for it, but no current
   backend satisfies it. Do not treat those as contract requirements yet.
@@ -26,14 +26,15 @@ change may be authored here first as a spec the implementations then satisfy
 ## Versioning policy
 
 - The contract is versioned as an integer carried in the public bootstrap
-   payload: `GET /{api}/bootstrap` returns `"version": 4`.
+   payload: `GET /{api}/bootstrap` returns `"version": 5`.
 - **Minor (1.x-style, contract-compatible)**: additive changes only - new
   optional request fields, new include targets, new filters, new endpoints
   that the frontend can ignore - plus **relaxed access gates** (letting more
   callers use an existing endpoint, e.g. opening a LIST to any authenticated
   user). Backends may ship these independently.
 - **Major (3.0)**: any breaking change - renamed/removed fields, changed
-  status codes or envelopes (v4: the report's `browser` field was replaced by
+  status codes or envelopes (v5: the `files` feature flag was removed - see
+  `bootstrap.md`; v4: the report's `browser` field was replaced by
   the `system` map - see `system.md`; v3: authentication-denied responses
   changed from HTTP 401 to HTTP 403 with an added
   `"error": "unauthenticated"` marker, requiring coordinated frontend+backend
@@ -52,8 +53,9 @@ change may be authored here first as a spec the implementations then satisfy
 1. Change the backend first, then the frontend, or vice versa - the contract
    must always match what BOTH sides actually do. A breaking change may
    instead be authored here first, as a spec the implementations then
-   satisfy: v4's `system` rules were written contract-first, ahead of the
-   implementation, per the cross-repo change protocol.
+   satisfy: v5's `files` removal and v4's `system` rules were written
+   contract-first, ahead of the implementation, per the cross-repo change
+   protocol.
 2. Re-extract from code, not from memory: `routes/api.php`, the API
    controllers, `src/Http/Query/QuerySchema.php`, `config/redline.php`, the
    auth/CSRF middleware, and the frontend's `src/core/api/*`,

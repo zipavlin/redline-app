@@ -1,17 +1,17 @@
-# Redline MCP Server (v4)
+# Redline MCP Server (v5)
 
 Base URL: `{mcp}` = `/{redline.path}/api/mcp`, default `/redline/api/mcp`
 (host knob `REDLINE_PATH` / `config('redline.path')`).
 
-An additive MCP (Model Context Protocol) surface on top of the v4 HTTP API. It
+An additive MCP (Model Context Protocol) surface on top of the v5 HTTP API. It
 lets AI agents (Claude Code, OpenCode, Codex) read and write Redline reports
 through the same data model and permission model the HTTP endpoints expose. MCP
 semantics are unchanged: the route keeps HTTP 401 and the
 `WWW-Authenticate: Bearer` challenge because browser-inert MCP clients expect
 401 semantics - the removal of 401 from the browser API surface does not apply
-to it. The MCP surface itself is additive, but v4 is a breaking HTTP change
-(the report `browser` field became `system` - see `system.md`), so the wire
-version **moves to 4** with the HTTP contract: per the versioning policy in
+to it. The MCP surface itself is additive, but v5 is a breaking HTTP change
+(the `files` feature flag was removed - see `bootstrap.md`), so the wire
+version **moves to 5** with the HTTP contract: per the versioning policy in
 `README.md`, the bootstrap `version` integer is bumped. The bootstrap
 payload gains no MCP-specific field (see `bootstrap.md`).
 
@@ -406,8 +406,8 @@ the HTTP `POST` endpoints.
 
 ## 5. Version and compatibility
 
-The wire version **moves to 4** with the HTTP contract: v4 is a breaking HTTP
-change (the report `browser` field became `system` - see `system.md`), so the
+The wire version **moves to 5** with the HTTP contract: v5 is a breaking
+change (the `files` feature flag was removed - see `bootstrap.md`), so the
 bootstrap `version` integer is bumped even though MCP itself changed nothing.
 MCP semantics are unchanged: the MCP route keeps
 HTTP 401 and the `WWW-Authenticate: Bearer` challenge because browser-inert MCP

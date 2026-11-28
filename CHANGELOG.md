@@ -21,6 +21,7 @@
 ## Fixed
 
 - **Formatting survives saving** - bold, italic, underline, strikethrough and code now stay in place after a report is saved.
+- **Every report opens** - a report saved with a fallback element selector no longer fails to open its panel; a selector that no longer matches just leaves the report unpinned.
 
 # v0.2.1 (2026-11-02)
 

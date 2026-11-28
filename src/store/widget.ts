@@ -10,6 +10,7 @@ import { defineStore } from 'pinia'
 import { inject, markRaw, nextTick, reactive, ref, watch } from 'vue'
 
 import { getPinCoordinates } from '@/core/pin'
+import { resolveSelector } from '@/core/selector'
 import { getUrlKey } from '@/core/url'
 import { STATUSES } from '@/domain/status'
 import { authSlice } from '@/store/partials/auth'
@@ -139,7 +140,7 @@ export const useWidgetStore = defineStore('redline-widget', () => {
              * markRaw(null) throws, so resolve first and only markRaw a real node -
              * a selector that no longer matches (dynamic host DOM) falls back to null.
              */
-            const el = document.querySelector(initial.element)
+            const el = resolveSelector(initial.element)
             initial.element = el ? markRaw(el) : null
         }
         report.active = initial

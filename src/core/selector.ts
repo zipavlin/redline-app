@@ -9,19 +9,24 @@
  */
 export function resolveSelector(sel: string | null | undefined, doc: Document = document): Element | null {
     if (!sel) return null
-    if (sel.startsWith('xpath::')) {
-        const r = doc.evaluate(sel.slice(7), doc, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null)
-        return r.singleNodeValue as Element | null
+    try {
+        if (sel.startsWith('xpath::')) {
+            const r = doc.evaluate(sel.slice(7), doc, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null)
+            return r.singleNodeValue as Element | null
+        }
+        if (sel.startsWith('path::')) {
+            let cur: Element | undefined = doc.documentElement
+            for (const idx of sel.slice(6).split(',').map(Number)) cur = cur?.children[idx]
+            return cur || null
+        }
+        if (sel.startsWith('ordinal::')) {
+            return doc.querySelectorAll('*')[+sel.slice(9)] || null
+        }
+        return doc.querySelector(sel)
+    } catch {
+        /** A stored selector can be malformed; callers treat no match as no element. */
+        return null
     }
-    if (sel.startsWith('path::')) {
-        let cur: Element | undefined = doc.documentElement
-        for (const idx of sel.slice(6).split(',').map(Number)) cur = cur?.children[idx]
-        return cur || null
-    }
-    if (sel.startsWith('ordinal::')) {
-        return doc.querySelectorAll('*')[+sel.slice(9)] || null
-    }
-    return doc.querySelector(sel)
 }
 
 /**

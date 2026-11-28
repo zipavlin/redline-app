@@ -79,6 +79,21 @@ describe('resolveSelector', () => {
         seed('<div><button>Go</button></div>', 'button')
         expect(resolveSelector('path::1,0,0,0,0,99')).toBeNull()
     })
+
+    it('returns null for a malformed CSS selector instead of throwing', () => {
+        seed('<div><button>Go</button></div>', 'button')
+        expect(resolveSelector('div[')).toBeNull()
+    })
+
+    it('returns null when the xpath expression cannot be evaluated', () => {
+        seed('<div><button>Go</button></div>', 'button')
+        Object.defineProperty(document, 'evaluate', {
+            configurable: true,
+            value: vi.fn(() => { throw new SyntaxError('bad xpath') }),
+        })
+        vi.stubGlobal('XPathResult', { FIRST_ORDERED_NODE_TYPE: 9 })
+        expect(resolveSelector('xpath::///')).toBeNull()
+    })
 })
 
 describe('buildNthOfType', () => {

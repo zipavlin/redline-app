@@ -59,7 +59,9 @@ describe('useWidgetStore', () => {
     })
 
     afterEach(() => {
+        vi.unstubAllGlobals()
         vi.restoreAllMocks()
+        delete (document as any).evaluate
         delete (document.documentElement as any).scrollWidth
         delete (document.documentElement as any).scrollHeight
     })
@@ -238,6 +240,35 @@ describe('useWidgetStore', () => {
         const { store } = mountWidgetStore(redline)
 
         await store.openReport({ id: '1', status: 'new', pin: { x: 5, y: 5, prefer_selector: true }, element: '#nope' })
+
+        expect(store.report.active?.element).toBeNull()
+    })
+
+    it('resolves an xpath:: prefer_selector element to a DOM node without throwing', async () => {
+        document.body.innerHTML = '<div id="xpath-target"></div>'
+        const targetEl = document.querySelector('#xpath-target')!
+        const evaluate = vi.fn(() => ({ singleNodeValue: targetEl }) as unknown as XPathResult)
+        Object.defineProperty(document, 'evaluate', { configurable: true, value: evaluate })
+        vi.stubGlobal('XPathResult', { FIRST_ORDERED_NODE_TYPE: 9 })
+        const redline = createRedline()
+        redline.api.report.show.mockResolvedValue({ ok: true, status: 200, data: { id: '1', status: 'new', pin: null } })
+        const { store } = mountWidgetStore(redline)
+
+        await store.openReport({
+            id: '1', status: 'new', pin: { x: 5, y: 5, prefer_selector: true }, element: 'xpath::id("xpath-target")',
+        })
+
+        expect(store.report.active?.element).toBe(targetEl)
+    })
+
+    it('leaves the element null when a prefixed prefer_selector no longer matches', async () => {
+        const redline = createRedline()
+        redline.api.report.show.mockResolvedValue({ ok: true, status: 200, data: { id: '1', status: 'new', pin: null } })
+        const { store } = mountWidgetStore(redline)
+
+        await store.openReport({
+            id: '1', status: 'new', pin: { x: 5, y: 5, prefer_selector: true }, element: 'path::1,0,0,99',
+        })
 
         expect(store.report.active?.element).toBeNull()
     })

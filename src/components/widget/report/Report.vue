@@ -12,6 +12,7 @@ import { usePinAnchor } from '@/composables/usePinAnchor'
 import { getFormattedDatetime, getRelativeTime } from '@/core/datetime'
 import { paintHighlightRanges, rangeForOccurrence, reportHighlightRanges } from '@/core/text-selection'
 import {type Status} from '@/domain/status'
+import { allows, capabilitiesFor } from '@/domain/capabilities'
 import { useReportPriorityMutation, useUpdateReportBodyMutation } from '@/resources/report/mutations'
 import { useMentionMemberSync } from '@/resources/report/mentions'
 import type { SelectedReport } from '@/store/widget/selection'
@@ -99,12 +100,13 @@ const open = computed({
 })
 const activeAuthorId = computed(() => store.report.active?.author?.id ?? null)
 const isAuthor = computed(() => !!store.auth.user && store.auth.user.id === activeAuthorId.value)
+const capabilities = computed(() => capabilitiesFor(store.auth.user?.role))
 // Body editing is author-only; delete is author OR admin (mirror backend policy).
 const canEdit = computed(() => isAuthor.value)
-const canDelete = computed(() => !!store.auth.user && (store.auth.user.isAdmin || isAuthor.value))
-// Developer/admin or the author of the active report - the shared backend UPDATE gate
-// for status, priority, members and due date.
-const canManageReport = computed(() => !!store.auth.user && (store.auth.user.isDeveloper || isAuthor.value))
+const canDelete = computed(() => allows(capabilities.value.delete, isAuthor.value))
+// The role's UPDATE reach (status, priority, members, due date): own work for a
+// reporter or a guest's denial, any report for a developer/admin.
+const canManageReport = computed(() => allows(capabilities.value.update, isAuthor.value))
 const hasElement = computed(() => store.report.active?.element instanceof Element)
 
 /**

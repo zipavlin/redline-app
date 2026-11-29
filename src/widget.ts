@@ -15,7 +15,7 @@
  *   ></redline-widget>
  *
  * Attributes carry only transport/placement config (api/dashboard/csrf/theme/
- * position/expanded); capability flags (features, guest mode, auth provider
+ * position/expanded); capability flags (features, auth provider
  * settings, mail status) are fetched at mount from `GET /redline/api/bootstrap`
  * and fail closed if unreachable. There is no `new Redline({...})` constructor;
  * the only ready signal is `redline-ready`, fired once the system-callback API

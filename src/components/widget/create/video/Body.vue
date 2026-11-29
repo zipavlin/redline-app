@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useStore, type SharedStore } from '@/composables/useStore'
+import { allows, capabilitiesFor } from '@/domain/capabilities'
 import { isHtmlEmpty } from '@/core/text'
 import type { Priority } from '@/domain/priority'
 import Editor from '@/components/shared/ui/Editor.vue'
@@ -20,7 +21,7 @@ const priority = ref<Priority>('normal')
 // Draft member selection - assigned to the report after the create call lands.
 const selectedMemberIds = ref<string[]>([])
 const isMembersOpen = ref(false)
-// Draft deadline - ungated so guests may set it at create (mirrors priority).
+// Draft deadline; the control is hidden for a role without the UPDATE reach.
 const selectedDueAt = ref<string | null>(null)
 const isDueOpen = ref(false)
 // Closing the modal on an outside pointerdown would discard the priority pick,
@@ -28,7 +29,7 @@ const isDueOpen = ref(false)
 const isPriorityOpen = ref(false)
 
 const isBodyFilled = computed(() => !isHtmlEmpty(body.value))
-const showMembers = computed(() => !!store.auth.user)
+const canConfigure = computed(() => allows(capabilitiesFor(store.auth.user?.role).update, true))
 
 function onSubmit() {
     if (!isBodyFilled.value || props.submitting) return
@@ -82,14 +83,15 @@ async function onClose() {
                     label="Back"
                 />
                 <MemberPopover
-                    v-if="showMembers"
+                    v-if="canConfigure"
                     v-model:member-ids="selectedMemberIds"
                     v-model:open="isMembersOpen"
                     placement="top-start"
                     size="sm"
                 />
-                <PriorityPopover v-model="priority" v-model:open="isPriorityOpen" />
+                <PriorityPopover v-if="canConfigure" v-model="priority" v-model:open="isPriorityOpen" />
                 <DuePopover
+                    v-if="canConfigure"
                     v-model:due-at="selectedDueAt"
                     v-model:open="isDueOpen"
                     placement="top-start"

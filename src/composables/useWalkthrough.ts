@@ -33,7 +33,6 @@ export function useWalkthrough(): WalkthroughControls {
     const steps = computed(() =>
         walkthroughSteps({
             authenticated: !!store.auth.user,
-            guest: store.auth.user?.role === 'guest',
             expanded: store.settings.expanded,
             reportOpen: !!store.report.pending,
         }),

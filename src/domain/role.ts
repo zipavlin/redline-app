@@ -9,3 +9,13 @@ export function roleFlags(role: Role | string): { isDeveloper: boolean; isAdmin:
         isAdmin: role === 'admin',
     }
 }
+
+/** Display label for the users admin surface. */
+export function roleLabel(role: Role | string | null | undefined): string {
+    return ({ guest: 'Guest', reporter: 'Reporter', developer: 'Developer', admin: 'Admin' } as Record<string, string>)[role ?? ''] ?? '-'
+}
+
+/** Badge color for the users admin surface. */
+export function roleColor(role: Role | string | null | undefined): string {
+    return ({ guest: 'neutral', reporter: 'neutral', developer: 'info', admin: 'primary' } as Record<string, string>)[role ?? ''] ?? 'neutral'
+}

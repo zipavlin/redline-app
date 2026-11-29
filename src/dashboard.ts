@@ -10,7 +10,7 @@
  *     csrf="redline_csrf"
  *   ></redline-dashboard>
  *
- * Capability flags (features, guest mode, auth provider settings, mail status)
+ * Capability flags (features, auth provider settings, mail status)
  * are fetched at mount from the public `GET /redline/api/bootstrap` and folded
  * onto the runtime config; the SPA boots only after that resolves (the element
  * content stays empty until then - acceptable for an SPA root).

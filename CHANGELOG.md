@@ -16,6 +16,7 @@
 
 ## Changed
 
+- **The login-less guest flow is gone** - a guest now signs in like any other account, and the dashboard serves only their own reports without status, member, priority or due-date controls. Signed-out visitors get the sign-in button instead of an anonymous report form.
 - **Everything the report captured, in one panel** - the report details panel now shows everything the report captured as an expandable tree.
 
 ## Fixed

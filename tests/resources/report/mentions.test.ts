@@ -106,6 +106,20 @@ describe('useMentionMemberSync', () => {
         expect(api.report.addMembers).toHaveBeenCalledWith('r1', ['u2'])
     })
 
+    it('is a silent no-op for a guest who authors the report', async () => {
+        setStore({
+            user: { id: 'u1', role: 'guest' },
+            active: { id: 'r1', author: { id: 'u1' }, members: [] },
+        })
+        const { api, sync } = mountRunner()
+
+        await sync({ reportId: 'r1', html: bodyWith('u2') })
+        await flushPromises()
+
+        expect(api.report.addMembers).not.toHaveBeenCalled()
+        expect(toastAdd).not.toHaveBeenCalled()
+    })
+
     it('is a silent no-op for a reporter who is not the author', async () => {
         setStore({
             user: { id: 'u9', role: 'reporter' },

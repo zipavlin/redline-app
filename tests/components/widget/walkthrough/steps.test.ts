@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { walkthroughSteps } from '@/domain/walkthrough'
 
-const authed = { authenticated: true, guest: false, expanded: true, reportOpen: false }
+const authed = { authenticated: true, expanded: true, reportOpen: false }
 
 describe('walkthroughSteps', () => {
     it('walks the toolbar buttons, then asks for a pin', () => {
@@ -29,8 +29,7 @@ describe('walkthroughSteps', () => {
         ])
     })
 
-    it('gives guests and signed-out visitors no steps', () => {
-        expect(walkthroughSteps({ ...authed, guest: true })).toEqual([])
+    it('gives signed-out visitors no steps', () => {
         expect(walkthroughSteps({ ...authed, authenticated: false })).toEqual([])
     })
 })

@@ -13,6 +13,7 @@ import { useUserList, useUserTabCounts } from '@/resources/user/queries'
 import UserFilterTags from '@/components/dashboard/pages/users/UserFilterTags.vue'
 import CreateUser from '@/components/dashboard/pages/users/CreateUser.vue'
 import { filterParams, mergeParams, type ListParams } from '@/core/api/params'
+import { roleColor, roleLabel } from '@/domain/role'
 
 const store = useStore<DashboardStore>()
 
@@ -58,6 +59,7 @@ const roleItems = [
     { label: 'Admin', value: 'admin' },
     { label: 'Developer', value: 'developer' },
     { label: 'Reporter', value: 'reporter' },
+    { label: 'Guest', value: 'guest' },
 ]
 
 const selectedRole = computed({
@@ -82,20 +84,6 @@ const statusLabel = (status: string): string => {
     if (status === 'approved') return 'Active'
     if (status === 'pending') return 'Pending'
     return status
-}
-
-const roleColor = (role?: string): string => {
-    if (role === 'admin') return 'primary'
-    if (role === 'developer') return 'info'
-    if (role === 'reporter') return 'neutral'
-    return 'neutral'
-}
-
-const roleLabel = (role?: string): string => {
-    if (role === 'admin') return 'Admin'
-    if (role === 'developer') return 'Developer'
-    if (role === 'reporter') return 'Reporter'
-    return '-'
 }
 
 // Shared table behavior (selection, keyboard nav, sort, column visibility).

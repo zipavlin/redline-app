@@ -23,7 +23,6 @@ import type { Report } from '@/resources/report/model'
 import type { Status } from '@/domain/status'
 
 interface WidgetConfig {
-    guest: boolean
     features: string[]
     [key: string]: unknown
 }

@@ -46,7 +46,7 @@ The element can appear anywhere on the page; the script must be loaded before th
 
 ## Widget attributes
 
-Attributes carry only transport and placement configuration. Capability flags (features, guest mode, auth provider settings, mail status) come from the backend bootstrap, and the widget shows them only if the backend enables them.
+Attributes carry only transport and placement configuration. Capability flags (features, auth provider settings, mail status) come from the backend bootstrap, and the widget shows them only if the backend enables them.
 
 | Attribute   | Type               | Default                           | Description                                                                 |
 |-------------|--------------------|-----------------------------------|-----------------------------------------------------------------------------|

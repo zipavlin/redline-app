@@ -6,7 +6,6 @@ const fullBootstrap: BootstrapResponse = {
     version: 1,
     features: ['screenshots', 'videos', 'files', 'comments', 'mentions'],
     capabilities: {
-        guest_reporting: true,
         auth: {
             can_login: true,
             can_register: true,
@@ -22,17 +21,15 @@ const fullBootstrap: BootstrapResponse = {
 }
 
 describe('applyBootstrap', () => {
-    it('maps the nested wire shape onto all ten runtime keys and leaves unrelated keys untouched', () => {
+    it('maps the nested wire shape onto all nine runtime keys and leaves unrelated keys untouched', () => {
         const config: Record<string, unknown> = {
             url: 'https://app.test/redline/api',
             features: [],
-            guest: false,
         }
 
         applyBootstrap(config, fullBootstrap)
 
         expect(config.features).toEqual(fullBootstrap.features)
-        expect(config.guest).toBe(true)
         expect(config.canLogin).toBe(true)
         expect(config.canRegister).toBe(true)
         expect(config.canSelectRole).toBe(true)
@@ -51,7 +48,6 @@ describe('applyBootstrap', () => {
             version: 1,
             features: [],
             capabilities: {
-                guest_reporting: false,
                 auth: {
                     can_login: false,
                     can_register: false,
@@ -69,7 +65,6 @@ describe('applyBootstrap', () => {
         applyBootstrap(config, bootstrap)
 
         expect(config.features).toEqual([])
-        expect(config.guest).toBe(false)
         expect(config.canLogin).toBe(false)
         expect(config.canRegister).toBe(false)
         expect(config.canSelectRole).toBe(false)
@@ -93,7 +88,7 @@ describe('applyBootstrap', () => {
                 auth: { ...fullBootstrap.capabilities.auth, login_mode: 'nonsense' },
             },
         } as unknown as BootstrapResponse
-        const config: Record<string, unknown> = { features: [], guest: false }
+        const config: Record<string, unknown> = { features: [] }
 
         applyBootstrap(config, withoutMode)
         expect(config.loginMode).toBe('credentials')

@@ -14,7 +14,7 @@ The toolbar appears as a floating round button - the Redline logo - pinned to on
   - Record video - only shown if the backend enables videos and the browser supports screen capture.
   - The filter toggle (see [Filtering](#filtering)).
   - The account/settings menu (see [Settings](#settings)).
-- A signed-out visitor sees a single round login button instead of the action stack; clicking it starts the sign-in flow, or the guest session flow if the backend enables guest mode (see [Login](04-login.md)).
+- A signed-out visitor sees a single round login button instead of the action stack; clicking it starts the sign-in flow (see [Login](04-login.md)).
 
 ## Creating basic reports
 

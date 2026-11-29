@@ -6,6 +6,7 @@ import type { SelectedReport } from '@/store/widget/selection'
 import { useAddCommentMutation } from '@/resources/comment/mutations'
 import { useComments } from '@/resources/comment/queries'
 import { useMentionMemberSync } from '@/resources/report/mentions'
+import { allows, capabilitiesFor } from '@/domain/capabilities'
 import CommentForm from '@/components/shared/comment/CommentForm.vue'
 import CommentList from '@/components/shared/comment/CommentList.vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -22,6 +23,10 @@ const user = computed(() => {
     const u = store.auth.user
     return u ? { id: u.id, isAdmin: u.isAdmin, isDeveloper: u.isDeveloper } : null
 })
+
+/** Comment reach rides the report view: a guest reads and writes only own reports. */
+const isAuthor = computed(() => !!store.auth.user && store.auth.user.id === props.report.author?.id)
+const canComment = computed(() => allows(capabilitiesFor(store.auth.user?.role).comment, isAuthor.value))
 
 /**
  * The widget's active report keeps its `comments` array from the detail include -
@@ -57,6 +62,7 @@ async function submitComment(body: string) {
             class="mb-2"
         />
         <CommentForm
+            v-if="canComment"
             v-model="draft"
             :loading="addComment.isPending.value"
             @submit="submitComment"

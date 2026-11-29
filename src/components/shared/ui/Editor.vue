@@ -19,6 +19,7 @@ import type { EditorMentionMenuItem, EditorSuggestionMenuItem, EditorToolbarItem
 import { isHtmlEmpty } from '@/core/text'
 import { pickPastedImage } from '@/core/capture/paste'
 import { useStore } from '@/composables/useStore'
+import { capabilitiesFor } from '@/domain/capabilities'
 import { useUserMentionSearch } from '@/resources/user/queries'
 import EditorLinkPopover from '@/components/shared/ui/EditorLinkPopover.vue'
 import { HighlightNode } from '@/components/shared/ui/editor/highlightNode'
@@ -47,8 +48,9 @@ const props = withDefaults(defineProps<{
     handleImagePaste?: (file: File) => boolean | void
     /**
      * Enable the `@` mention autocomplete (server-searched). Guests never get the
-     * menu - `GET /user` requires auth - but the TipTap mention extension stays
-     * inert, so bodies already containing mention nodes still render.
+     * menu - the capability row denies it, and `GET /user` requires auth - but the
+     * TipTap mention extension stays inert, so bodies already containing mention
+     * nodes still render.
      */
     mention?: boolean
     /** Composer reselect: lets the highlight NodeView ask the host to arm page capture. */
@@ -77,7 +79,7 @@ let latestMentionTerm = ''
 
 // Computed
 const isEmpty = computed(() => isHtmlEmpty(body.value))
-const showMentionMenu = computed(() => props.mention && !!store.auth.user)
+const showMentionMenu = computed(() => props.mention && capabilitiesFor(store.auth.user?.role).mention)
 /** Composers without a highlight handler (comment/video/annotation) get no dead menu item. */
 const resolvedSuggestionItems = computed(() => props.suggestionItems ?? [
     listsSuggestionItems,

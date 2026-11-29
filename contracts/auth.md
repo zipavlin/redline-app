@@ -76,8 +76,8 @@ Then: the `redline_csrf` cookie value must equal the `X-Redline-CSRF` header
 present, must match the request's scheme+host or `redline.auth.allowed_origins`
 (`REDLINE_ALLOWED_ORIGINS`) - else **403** `{ "message": "Forbidden origin." }`.
 
-Exempt: Bearer-authenticated requests, guest submissions, and safe methods
-(GET/HEAD/OPTIONS). Both cookie names come from the bootstrap payload
+Exempt: Bearer-authenticated requests and safe methods (GET/HEAD/OPTIONS).
+Both cookie names come from the bootstrap payload
 (`csrf.cookie` / `csrf.header`, defaults `redline_csrf` / `X-Redline-CSRF`);
 the frontend's `CookieTransport` applies the names from the bootstrap once
 loaded and sends `credentials: 'same-origin'`.
@@ -139,43 +139,48 @@ type models this as optional.
 `DELETE /auth` (CSRF required in cookie mode) → 200 `{ "message": "Logged out." }`,
 token_version bumped, both cookies expired.
 
-## Guest mode
+## Guest role
 
-Enabled by `redline.auth.guest` (`REDLINE_AUTH_GUEST`). When on, an
-**anonymous** `POST /report` (no token at all) is allowed through
-`RedlineApiAuth` and attributed to the shared Guest user
-(`guest@redline.local`, `role: guest`, created on demand). Guest users may
-only `CREATE` reports. Rules:
+A guest is an ordinary **authenticated** account with the least rights: it
+registers, logs in and refreshes like any other role, and `RedlineApiAuth`
+admits it only on a valid token - there is no login-less path. Every guest
+decision comes from the abilities map's guest row, restated in the access
+rules below:
 
-- **Origin check** (`redline.auth.guest_origins`, comma-separated): when
-  configured, the `Origin` (or `Referer` fallback) must match the allowlist or
-  the request's own scheme+host - else 403 `{ "message": "Forbidden origin." }`.
-  Unset = no restriction (backward compatible).
-- **Rate limit**: the `redline-guest` limiter (default 20/min/IP,
-  `REDLINE_AUTH_GUEST_THROTTLE`) - over limit → 429
-  `{ "message": "Too many requests." }`.
+- **CREATE** - reports, like any authenticated user.
+- **LIST / VIEW** - only the reports the guest authored.
+- **EDIT / DELETE, pin move, media attach** - only on the guest's own reports.
+- **Comments and media reads** - only on the guest's own reports: both ride the
+  report view gate - comments with no separate comment scope, screenshot/video
+  rows and their binaries the same way - so a guest reads and writes only
+  where it can view the report.
+- **UPDATE** - denied: status change, member assignment, priority and due date
+  are refused (403, see `errors.md`).
 
 ## Access rules (policy gates)
 
 | Operation | Who |
 |---|---|
-| `LIST` / `VIEW` | any authenticated user |
-| `CREATE` | any authenticated (guest allowed only in guest mode for reports) |
+| `LIST` / `VIEW` | any authenticated user - a guest only their own reports; an out-of-scope view is 403 `{ "message": "Forbidden." }` |
+| `CREATE` | any authenticated user |
 | `EDIT` (body updates) | **author only** - developers/admins cannot rewrite others' bodies |
 | `DELETE` | owner **or** admin |
-| `UPDATE` (status change, priority, due date, pin move, member assignment, media attach) | developer+ (admin counts) **or** owner |
+| `UPDATE` (status change, priority, due date, pin move, member assignment, media attach) | developer+ (admin counts) **or** owner, own reports only; a guest is denied status, member, priority and due-date changes |
 | user management (`/user*`) | **admin only** (403 `"Admin access required."`) - **except `GET /user` (LIST)**, open to any authenticated user |
 
 Every `UPDATE` action - status change, priority, due date, pin move, member
 assignment, media attach - passes that one operation gate: developer+ (admin
-counts) **or** the report's owner. Status change adds a second layer on top of
-it: the target must also be in the per-role status target set - developer+ may
-set `noticed`, `progress`, `resolved`; a reporter/owner may set `progress`,
-`done` - and the lifecycle must allow the move, so a refusal lists the allowed
-targets (see `api.md`). Priority, due date and pin move have no transition
-graph. Member removal additionally lets a user without the `UPDATE` gate
-remove exactly themselves (approved, non-guest only), never anyone else. Media
-attach also requires the `screenshots` or `videos` feature to be enabled.
+counts) **or** the report's owner. A guest owns only its own reports and stays
+outside the status, member, priority and due-date cells: pin move and media
+attach remain available on its own reports, while the other four are refused.
+Status change adds a second layer on top of the gate: the target must also be
+in the per-role status target set - developer+ may set `noticed`, `progress`,
+`resolved`; a reporter/owner may set `progress`, `done` - and the lifecycle
+must allow the move, so a refusal lists the allowed targets (see `api.md`).
+Priority, due date and pin move have no transition graph. Member removal
+additionally lets a user without the `UPDATE` gate remove exactly themselves
+(approved, non-guest only), never anyone else. Media attach also requires the
+`screenshots` or `videos` feature to be enabled.
 
 `GET /user` (LIST) is deliberately open to any authenticated user so the widget
 member picker can assign reporters/developers; the base row is only
@@ -184,10 +189,10 @@ explicitly requested via `include[]`, so relaxing LIST leaks nothing by default.
 All other user endpoints (VIEW `/user/{user}`, `/user/aggregate`,
 store/update/destroy/approve/reset-password) stay admin-only.
 
-Pending users are blocked from everything; the shared guest submitter - an
-anonymous visitor in guest mode - may only create reports, while a guest-role
-account outside guest mode is treated as an ordinary non-developer identity.
-Status transitions additionally follow the lifecycle chain (see `api.md`).
+Pending users are blocked from everything; a guest is an ordinary
+authenticated non-developer identity, limited to its own reports as the table
+above states. Status transitions additionally follow the lifecycle chain (see
+`api.md`).
 
 ## Not yet implemented
 

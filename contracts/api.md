@@ -1,5 +1,8 @@
 # Redline API - Endpoint Reference (v5)
-  denial - no marker).
+
+Authentication-denied responses are HTTP 403 carrying the
+`"error": "unauthenticated"` marker - no 401, no browser Basic-Auth dialog
+(v3; see `errors.md`).
 
 Base URL: `{api}` = `/{redline.path}/api`, default `/redline/api`.
 
@@ -19,8 +22,9 @@ ID format: UUID strings for all resources.
   unless a role rule applies; `EDIT` = author only; `DELETE` = owner or admin;
   `UPDATE` (status change, priority, due date, pin move, member assignment,
   media attach) = developer+ (admin counts as developer) or owner. Pending
-  users and guests are blocked except guests may `CREATE` a report in guest
-  mode. See `auth.md`.
+  users are blocked; every capability is decided by the caller's role, and a
+  guest is refused status, member, priority and due date even on its own
+  reports (see `auth.md`).
 - `checkFeature()`: `screenshots`, `videos`, `comments` endpoints abort 403
   `"Feature disabled."` when the feature is **not** listed in `REDLINE_FEATURES`
   (opt-in - see `bootstrap.md`).
@@ -62,6 +66,11 @@ Body: `name` (string, required), `email` (required, email), `password`
 requested via public registration is demoted to reporter unless
 `REDLINE_AUTH_ALLOW_SELF_ADMIN=true` and no admin exists), plus any
 provider-specific fields described by `capabilities.auth.fields`.
+
+`guest` is not a requestable role: a guest account is minted by
+`PinAuthProvider`'s third PIN - a registration carrying the configured guest
+PIN (`REDLINE_AUTH_PIN_GUEST`) creates an individual approved guest account,
+with `capabilities.auth.can_select_role` false so no form offers the role.
 
 Responses:
 - `200` - `{ "user": {...} }` + `Set-Cookie: redline_token` (HttpOnly) and
@@ -278,8 +287,8 @@ JWTs). `200` - `{ "ok": true }`.
 ## 4. Reports
 
 ### GET /report - cookie | bearer
-Grammar: `filter[]` `include[]` `sort[]` `paginate[]`. All authenticated roles
-see all reports (no ownership scoping) unless `filter[mine]=1`.
+Grammar: `filter[]` `include[]` `sort[]` `paginate[]`. Any authenticated user
+sees all reports unless `filter[mine]=1`; a guest sees only its own reports.
 
 Response: pagination envelope; each row base = `id`, `status`, `priority`
 (default `"normal"`), `due_at` (`null` when unset), `created_at`. `priority` and
@@ -292,6 +301,7 @@ include-gated.
 ### GET /report/aggregate - cookie | bearer
 Grammar: `filter[]` + `aggregate[]` + `group_by[]`. Used for dashboard/widget
 tab counts - typically sent **without** `filter[status]` so counts stay stable.
+The guest's own-report scope applies to the counts and `group_by[]` too.
 
 ### GET /report/{report} - cookie | bearer
 Grammar: `include[]`. **Side effect:** viewing a `new` report as a developer/
@@ -299,7 +309,7 @@ admin sets it to `noticed` (auto-acknowledge). `system` is include-only and
 developer-only (see `system.md`); `browser.user_agent` is always stripped,
 even for developers.
 
-### POST /report - cookie | bearer | **guest** (when `redline.auth.guest=true`)
+### POST /report - cookie | bearer
 Body:
 ```json
 {
@@ -329,12 +339,12 @@ Body:
   developer, through the developer-gated projection of `system.md` (a
   reporter's response carries no `system` key; `browser.user_agent` is
   stripped for every role). No includes are applied to this response.
-- Guest mode: anonymous POST /report is attributed to the shared Guest user
-  (`guest@redline.local`), gated by the guest-origin allowlist and the
-  `redline-guest` rate limiter (see auth.md). Otherwise `403` with the `error: "unauthenticated"` marker (v3 - see `errors.md`).
+- Guest role: a guest creates reports like any other authenticated caller,
+  attributed to itself; reports it did not author stay out of its LIST/VIEW
+  reach (see `auth.md`). A request without a valid token is `403` with the
+  `error: "unauthenticated"` marker (v3 - see `errors.md`).
 - `422` - validation shape (omitted `priority` defaults to `"normal"`; an
   unknown enum value 422s).
-- `429` - guest `{ "message": "Too many requests." }`.
 
 ### PATCH /report/{report} - cookie | bearer (author only)
 Body: `body` (required, sanitized). `200` - updated row (fresh, no includes;
@@ -347,22 +357,24 @@ Also deletes the stored screenshot/video files. `204` no content.
 ### POST /report/{report}/member - cookie | bearer (developer+ or author)
 Adds members to the report. Body: `{ "user_ids": ["<uuid>", ...] }` - required
 array, 1..100 ids (each a string ≤ 255 chars). Gated by `UPDATE` (developer/admin
-or the report's author). Additive + idempotent (`syncWithoutDetaching`): re-posting
-an existing id is a no-op, not `409`. Each id must exist, be **approved**, and
-**not a guest**, else `422` `"One or more user ids are unknown."`. The report's
-author is never a member: posting the author's id is a no-op (same as an already-
-existing pair), and the author is excluded from the returned list. `200` with
+or the report's author; a guest is refused even as the author). Additive +
+idempotent (`syncWithoutDetaching`): re-posting an existing id is a no-op, not
+`409`. Each id must exist, be **approved**, and **not a guest**, else `422`
+`"One or more user ids are unknown."`. The report's author is never a member:
+posting the author's id is a no-op (same as an already-existing pair), and the
+author is excluded from the returned list. `200` with
 `{ "members": [ { "id", "name", "initials" }, ... ] }` - the report's full current
 list, sorted by `name` then `id`.
 
 ### DELETE /report/{report}/member - cookie | bearer (developer+ or author; self-removal)
 Removes members. Body: `{ "user_ids": ["<uuid>", ...] }` - required array, 1..100
-ids (each a string ≤ 255 chars). Gated by `UPDATE` (developer/admin or author),
-except an eligible (approved, non-guest) caller may pass exactly their own id to
-remove themselves; any other id list gets `403`. Idempotent (`detach`): removing a
-pair that does not exist is a no-op, and ids are **not** validated for existence
-(an unknown id returns `200`). The report's author is never a member, so the
-author is excluded from the returned list. `200` with
+ids (each a string ≤ 255 chars). Gated by `UPDATE` (developer/admin or author; a
+guest is refused even as the author), except an eligible (approved, non-guest)
+caller may pass exactly their own id to remove themselves; any other id list
+gets `403`. Idempotent (`detach`): removing a pair that does not exist is a
+no-op, and ids are **not** validated for existence (an unknown id returns
+`200`). The report's author is never a member, so the author is excluded from
+the returned list. `200` with
 `{ "members": [ { "id", "name", "initials" }, ... ] }` - the full current list,
 sorted by `name` then `id`.
 
@@ -371,7 +383,7 @@ Body: `x` (required numeric), `y` (required numeric), `scroll_x`, `scroll_y`
 (optional numeric), `prefer_selector` (optional bool). Replaces the whole
 `pin` object. `200` - updated row.
 
-### PATCH /report/{report}/status - cookie | bearer (developer+ or owner)
+### PATCH /report/{report}/status - cookie | bearer (developer+ or owner; a guest is refused even on its own report)
 Body: `status` (required; `new|noticed|progress|resolved|done`). Transitions
 are constrained by role **and** the lifecycle chain (see below).
 
@@ -384,14 +396,14 @@ are constrained by role **and** the lifecycle chain (see below).
 Lifecycle (bidirectional, adjacent only; `progress` may be skipped):
 `new ↔ noticed ↔ progress ↔ resolved ↔ done` (+ `noticed ↔ resolved`).
 Role targets: developers/admins → `noticed|progress|resolved`; reporter/owner
-→ `progress|done`.
+→ `progress|done` (a guest never reaches this layer).
 
 On the `noticed → progress` transition the backend additionally records the
 **acting user** as a member (`syncWithoutDetaching`, idempotent). It is silently
 skipped when the actor is not approved, is a guest, or is the report's author,
 and can never fail the request. Other transitions leave members unchanged.
 
-### PATCH /report/{report}/priority - cookie | bearer (developer+ or owner)
+### PATCH /report/{report}/priority - cookie | bearer (developer+ or owner; a guest is refused even on its own report)
 Body: `priority` (required; `low|normal|high|critical`). Any value is settable
 at any time - no transition graph or constraint (unlike `status`).
 
@@ -399,7 +411,7 @@ at any time - no transition graph or constraint (unlike `status`).
 - `403` - forbidden (caller is neither developer+ nor the report owner).
 - `422` - validation (missing or unknown enum value).
 
-### PATCH /report/{report}/due_at - cookie | bearer (developer+ or owner)
+### PATCH /report/{report}/due_at - cookie | bearer (developer+ or owner; a guest is refused even on its own report)
 Body: `{ "due_at": <rfc3339> | null }`. A timestamp sets the triage deadline;
 `null` clears it. Any RFC3339 offset is accepted and normalized to UTC
 server-side (`Carbon::parse()->utc()`), so the stored value is always UTC.
@@ -462,10 +474,12 @@ Comment row shape: `id`, `report_id`, `author_id`, `body`, `created_at`,
 
 ### GET /report/{report}/comment - cookie | bearer
 All comments for the report, `created_at` ascending, author `id,name`
-preloaded. Response: `200` JSON array of comment rows (no envelope).
+preloaded. Reachable only where the report passes the view gate. Response:
+`200` JSON array of comment rows (no envelope).
 
 ### POST /report/{report}/comment - cookie | bearer
-Body: `body` (required, sanitized). `201` - created comment (with `author`).
+Body: `body` (required, sanitized). Reachable only where the report passes the
+view gate. `201` - created comment (with `author`).
 `403` `"Feature disabled."` if comments are disabled.
 
 ### PATCH /report/{report}/comment/{comment} - cookie | bearer (author only)
@@ -484,6 +498,7 @@ see note below).
 
 ### GET /report/{report}/screenshot - cookie | bearer
 `200` - screenshot row, or `404` `{ "message": "Screenshot not found." }`.
+Reachable only where the report passes the view gate.
 
 ### POST /report/{report}/screenshot - cookie | bearer (developer+ or owner)
 Multipart form field `screenshot` (file, **PNG only**, ≤ 5 MB - `mimes:png`,
@@ -495,7 +510,8 @@ Multipart form field `screenshot` (file, **PNG only**, ≤ 5 MB - `mimes:png`,
 Binary file stream (`response()->file(...)`), with `?token=` support in the
 model's `url` accessor - **caveat**: `RedlineApiAuth` does *not* accept
 query-string tokens, so the accessor's `?token=` form only works when the
-request still carries the cookie or a Bearer header. `404` on parent mismatch.
+request still carries the cookie or a Bearer header. Reachable only where the
+report passes the view gate. `404` on parent mismatch.
 
 ---
 
@@ -505,6 +521,7 @@ Video row shape: `id`, `report_id`, `path`, `url`.
 
 ### GET /report/{report}/video - cookie | bearer
 `200` - video row, or `404` `{ "message": "Video not found." }`.
+Reachable only where the report passes the view gate.
 
 ### POST /report/{report}/video - cookie | bearer (developer+ or owner)
 Multipart form field `video` (file, ≤ 50 MB - `max:51200` KB, **no MIME
@@ -513,8 +530,8 @@ restriction**; the widget sends WebM or MP4). One video per report.
 - `403` `"Feature disabled."` if videos disabled.
 
 ### GET /report/{report}/video/{video}/binary - cookie | bearer
-Binary file stream. Same `?token=` caveat as screenshot binary. `404` on
-parent mismatch.
+Binary file stream. Same `?token=` caveat as screenshot binary. Reachable only
+where the report passes the view gate. `404` on parent mismatch.
 
 ---
 

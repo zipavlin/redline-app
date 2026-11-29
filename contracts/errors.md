@@ -32,7 +32,7 @@ a top-level `message` is used as a summary fallback.
 | 409 | Conflict (media already attached) | `{ "message": "Screenshot already exists for this report." }` / `"Video already exists for this report."` |
 | 419 | CSRF token mismatch | `{ "message": "CSRF token mismatch." }` |
 | 422 | Validation / grammar | `{ "message": "...", "errors": { field: [string] } }` or auth-controller `{ "errors": ..., "pending": false }` |
-| 429 | Rate limited | Laravel throttle: `{ "message": "Too Many Requests" }` + `Retry-After`; guest limiter: `{ "message": "Too many requests." }` (no header) |
+| 429 | Rate limited | Laravel throttle: `{ "message": "Too Many Requests" }` + `Retry-After` |
 | 500 | Server error | Laravel default |
 
 ## Envelope shapes
@@ -99,11 +99,10 @@ NOT use this shape - they go through the auth controller envelope above.
 { "message": "Admin access required." }        // 403 - non-admin on /user* (LIST excepted)
 { "message": "Feature disabled." }             // 403 - disabled feature endpoint
 { "message": "Invalid status transition." }    // 403 - status lifecycle/role rule
-{ "message": "Forbidden origin." }             // 403 - guest origin not allowed / cookie-Origin mismatch
+{ "message": "Forbidden origin." }             // 403 - cookie-Origin mismatch
 { "message": "Screenshot not found." }         // 404
 { "message": "Video not found." }              // 404
 { "message": "CSRF token mismatch." }          // 419
-{ "message": "Too many requests." }            // 429 - guest limiter
 { "message": "Cannot demote or deactivate the last remaining admin." }  // 422
 { "message": "Cannot delete the last remaining admin." }                // 422
 ```
@@ -120,13 +119,10 @@ Defined in the backend service provider; all keyed per IP:
 |---|---|---|---|
 | `redline-bootstrap` | 120/min | `REDLINE_BOOTSTRAP_THROTTLE` | `GET /bootstrap` |
 | `redline-auth` | 10/min | `REDLINE_AUTH_THROTTLE` | register, login, verify, forgot-password, reset-password |
-| `redline-guest` | 20/min | `REDLINE_AUTH_GUEST_THROTTLE` (`redline.auth.guest_throttle`) | anonymous `POST /report` in guest mode |
 
 - Route-level limits (`throttle:redline-bootstrap`, `throttle:redline-auth`)
   are Laravel's `throttle` middleware: **429 with a `Retry-After` header**
   (seconds), body `{ "message": "Too Many Requests" }`.
-- The guest limiter is enforced inside `RedlineApiAuth` and returns
-  `{ "message": "Too many requests." }` with **no** `Retry-After` header.
 
 ## Signed-URL failures
 

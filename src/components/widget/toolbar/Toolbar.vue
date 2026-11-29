@@ -4,13 +4,11 @@ import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
 import type { ModeControls } from '@/composables/useModeManager'
 import type { WalkthroughControls } from '@/composables/useWalkthrough'
-import type { RedlineContext } from '@/composables/useApi'
 import Logo from '@/components/shared/ui/Logo.vue'
 import ToolbarMenu from '@/components/widget/toolbar/ToolbarMenu.vue'
 import TourCard from '@/components/widget/walkthrough/TourCard.vue'
 
 const { activatePin, activateAnnotation, activateVideo } = inject<ModeControls>('modeManager')!
-const redline = inject<RedlineContext>('redline') as RedlineContext
 const tour = inject<WalkthroughControls | null>('walkthrough', null)
 const store = useStore<WidgetStore>()
 
@@ -28,12 +26,17 @@ async function toggleFilter() {
 
 function toggleToolbar() {
     store.closeReport()
-    if (!store.auth.user && !redline.config.guest) {
+    if (!store.auth.user) {
         store.auth.callback = () => {}
         return
     }
     store.settings.expanded = !store.settings.expanded
 }
+
+/** A signed-out visitor gets the single login button, as when nobody is signed in. */
+const logoLabel = computed(() =>
+    !store.auth.user ? 'Log in to Redline' : (store.settings.expanded ? 'Collapse toolbar' : 'Expand toolbar'),
+)
 </script>
 
 <template>
@@ -52,7 +55,7 @@ function toggleToolbar() {
         ]"
     >
         <Transition name="rl-hint">
-            <div v-if="store.settings.expanded" class="flex flex-col items-center gap-2 rounded-full p-1 bg-default shadow-lg border border-default">
+            <div v-if="store.auth.user && store.settings.expanded" class="flex flex-col items-center gap-2 rounded-full p-1 bg-default shadow-lg border border-default">
                 <!-- Action buttons -->
                 <div class="bg-elevated rounded-full flex flex-col gap-1">
                     <UTooltip text="Comment" :kbds="['ALT', 'C']" :content="{ side, sideOffset: 10 }" :ui="{ content: 'px-1' }" arrow>
@@ -128,7 +131,7 @@ function toggleToolbar() {
                 class="rounded-full shadow-lg group"
                 color="neutral"
                 variant="soft"
-                :aria-label="store.settings.expanded ? 'Collapse toolbar' : 'Expand toolbar'"
+                :aria-label="logoLabel"
                 @click="toggleToolbar"
                 :ui="{ base: 'bg-default text-default p-2.5' }"
             >

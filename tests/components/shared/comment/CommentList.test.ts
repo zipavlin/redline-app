@@ -125,7 +125,7 @@ describe('CommentList auth gating', () => {
         expect(wrapper.find('.popover-menu').exists()).toBe(false)
     })
 
-    it('hides everything for guests (no user)', () => {
+    it('hides everything for a signed-out visitor (no user)', () => {
         const { wrapper } = mountList(null)
         expect(wrapper.find('.popover-menu').exists()).toBe(false)
     })

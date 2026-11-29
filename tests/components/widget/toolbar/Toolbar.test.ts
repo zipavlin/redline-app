@@ -15,7 +15,10 @@ let wrapper: VueWrapper | undefined
 
 function makeStore() {
     return {
-        auth: { user: { id: 'u1', name: 'Ada', email: 'ada@test.dev', role: 'reporter' } as Record<string, unknown> | null },
+        auth: {
+            user: { id: 'u1', name: 'Ada', email: 'ada@test.dev', role: 'reporter' } as Record<string, unknown> | null,
+            callback: null as (() => void) | null,
+        },
         settings: { position: 'bottom-right', theme: 'light', expanded: true },
         capabilities: { capture: false },
         report: { loaded: false, pending: null as Record<string, unknown> | null },
@@ -45,7 +48,7 @@ function mountToolbar() {
     wrapper = mount(Host, {
         global: {
             provide: {
-                redline: { api: { auth: { logout: vi.fn() } }, config: { guest: false, dashboard: 'https://app.test/redline' } },
+                redline: { api: { auth: { logout: vi.fn() } }, config: { dashboard: 'https://app.test/redline' } },
                 store,
                 modeManager: { activatePin: vi.fn(), activateAnnotation: vi.fn(), activateVideo: vi.fn(), exitCurrentMode: vi.fn() },
             },
@@ -73,7 +76,7 @@ describe('Toolbar walkthrough ring', () => {
         const { store, tour } = mountToolbar()
         await flushPromises()
 
-        // The exact reported scenario: authenticated, non-guest, expanded, tour inactive.
+        // The exact reported scenario: authenticated, expanded, tour inactive.
         expect(store.auth.user).not.toBeNull()
         expect(store.settings.expanded).toBe(true)
         expect(tour.active).toBe(false)
@@ -101,6 +104,23 @@ describe('Toolbar walkthrough ring', () => {
         await flushPromises()
 
         expect(ringedButtons()).toHaveLength(0)
+    })
+})
+
+describe('Toolbar signed-out state', () => {
+    it('opens the login flow and never expands the action stack', async () => {
+        const { store } = mountToolbar()
+        store.auth.user = null
+        await nextTick()
+
+        // The only signed-out control is the logo; the action stack exists only for a user.
+        expect(commentButton().exists()).toBe(false)
+
+        await wrapper!.find('button[aria-label="Log in to Redline"]').trigger('click')
+        await nextTick()
+
+        expect(store.auth.callback).toBeTypeOf('function')
+        expect(commentButton().exists()).toBe(false)
     })
 })
 

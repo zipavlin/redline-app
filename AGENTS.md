@@ -101,7 +101,7 @@ top-level layer** without updating `.dependency-cruiser.cjs`.
 ### API consumption
 
 - Element attributes carry **only transport/placement config** (`api`/`dashboard`/`csrf`/
-  `theme`, plus widget `position`/`expanded`). Everything else (features, guest mode,
+  `theme`, plus widget `position`/`expanded`). Everything else (features,
   auth provider fields, mail status) is fetched at mount from the public
   `GET /{path}/api/bootstrap` and **fails closed** (empty features, no registration, …)
   when unreachable.

@@ -1,21 +1,19 @@
 # Roles
 
-Redline has four roles: `guest`, `reporter`, `developer`, and `admin` (defined in `src/domain/role.ts`). The role comes from the JWT issued at login. The frontend derives two flags from it, and all UI gating is driven by those flags plus report ownership: `isDeveloper` is true for `developer` and `admin`; `isAdmin` is true only for `admin`.
+Redline has four roles: `guest`, `reporter`, `developer`, and `admin` (defined in `src/domain/role.ts`). The role comes from the JWT issued at login. What each role may do on both surfaces comes from the role-to-capability rows in `src/domain/capabilities.ts`; `role.ts` derives the `isDeveloper`/`isAdmin` flags used by the few developer- and admin-only panels, and `status.ts` holds the status-target table. A role string is compared only inside those domain tables.
 
 ## Role overview
 
 | Role | Who | Key abilities |
 |---|---|---|
-| guest | anonymous visitor with no account | log in; create anonymous reports if the backend enables guest reporting |
+| guest | individual authenticated account with the least rights | create reports; list, view, edit and delete only their own; comment and read media only on their own reports; no status, member, priority or due-date control |
 | reporter | registered author | create reports, edit their own report bodies, comment if the backend enables the comments feature, change status to `progress`/`done` |
 | developer | team member | everything a reporter can, plus `noticed`/`progress`/`resolved` status targets, the system panel, the element-border highlight, and report pagination |
 | admin | team lead | everything a developer can, plus deleting any report and managing users on the dashboard Users page |
 
 ## Guest
 
-A guest is a visitor with no account. In the widget, guests see a single circular login button (GuestToolbar.vue) that opens the login flow; in the dashboard, guests are shown the login/registration view. See [Login](04-login.md).
-
-If the backend enables guest (anonymous) reporting, a guest can also submit a report without signing in. The backend attributes such reports to a shared Guest user with role `guest`, and guest accounts may create reports and nothing else.
+A guest is an ordinary authenticated account (registered, PIN-logged-in or admin-created) with the least rights; there is no login-less mode. It signs in like any other role, reaches the widget and the dashboard like any role, and its lists scope to the reports it authored. Status, member, priority and due-date controls are unavailable to it, and mentions are disabled. Select the guest PIN (when the backend configures one) or another provider to create such an account. See [Login](04-login.md).
 
 ## Reporter
 
@@ -59,6 +57,6 @@ The status changer only appears when at least one target is available, so an aut
 
 ## Where permissions are enforced
 
-The widget and dashboard mirror the backend's policy to gate the UI: buttons, panels, and navigation links are shown or hidden based on the user's role flags and report ownership (for example, the sidebar Users link renders only for admins, and the system panel button only for developers). This is presentation only.
+The widget and dashboard mirror the backend's policy to gate the UI: buttons, panels, and navigation links are shown or hidden based on the role-to-capability rows in `src/domain/capabilities.ts` plus report ownership (for example, the sidebar Users link renders only for admins, and the system panel button only for developers). This is presentation only.
 
 The backend enforces the real rules: every request is authorized server-side regardless of what the UI shows. In short: the UI hides what you can't do; the API rejects what you shouldn't. The per-operation access rules are documented in [auth.md](../contracts/auth.md) (edit is author-only, delete is owner-or-admin, status updates are developer-or-owner, user management is admin-only) and status transition validation in [api.md](../contracts/api.md).

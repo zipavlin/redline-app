@@ -9,7 +9,7 @@
   "properties": {
     "version": {
       "type": "integer",
-      "description": "Contract version. Currently 5. Bumped only on breaking contract changes (v5 removed the files feature flag from the features enum; v4 replaced the report browser field with the system map, see system.md; v2 removed the report has_media filter in favor of screenshot:exists / video:exists; v3 changed authentication-denied responses from HTTP 401 to HTTP 403 with an added error:\"unauthenticated\" marker and made GET /auth/me answer 200 {\"user\": null} when no credentials are presented).",
+      "description": "Contract version. Currently 5. Bumped only on breaking contract changes (v5 removed the files feature flag from the features enum and folded the guest rework in - guest is an authenticated role, see auth.md; v4 replaced the report browser field with the system map, see system.md; v2 removed the report has_media filter in favor of screenshot:exists / video:exists; v3 changed authentication-denied responses from HTTP 401 to HTTP 403 with an added error:\"unauthenticated\" marker and made GET /auth/me answer 200 {\"user\": null} when no credentials are presented).",
       "const": 5
     },
     "features": {
@@ -24,12 +24,8 @@
     "capabilities": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["guest_reporting", "auth", "mail"],
+      "required": ["auth", "mail"],
       "properties": {
-        "guest_reporting": {
-          "type": "boolean",
-          "description": "redline.auth.guest - anonymous report submission allowed."
-        },
         "auth": {
           "type": "object",
           "additionalProperties": false,

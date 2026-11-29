@@ -126,6 +126,7 @@ import CreateAnnotation from '@/components/widget/create/CreateAnnotation.vue'
 import CreateVideo from '@/components/widget/create/CreateVideo.vue'
 
 const memberUser = { id: 'me', name: 'Me Myself', email: 'me@test.dev', role: 'reporter' }
+const guestUser = { id: 'g1', name: 'Gus', email: 'gus@test.dev', role: 'guest' }
 
 /** Step children are explicitly imported by the orchestrators, so VTU stubs them by name. */
 const stepStubs = {
@@ -170,12 +171,16 @@ describe.each([
     ['annotation', AnnotationBody],
     ['video', VideoBody],
 ] as const)('create %s Body member control', (_flow, BodyComponent) => {
-    it('shows the members control only for the signed-in user', () => {
-        const guest = mountBody(BodyComponent, null)
+    it('hides the member, priority and due controls for a guest', () => {
+        const guest = mountBody(BodyComponent, guestUser)
         expect(guest.find('.report-members-stub').exists()).toBe(false)
+        expect(guest.findComponent({ name: 'PriorityPopoverStub' }).exists()).toBe(false)
+        expect(guest.find('.report-due-stub').exists()).toBe(false)
 
         const member = mountBody(BodyComponent, memberUser)
         expect(member.find('.report-members-stub').exists()).toBe(true)
+        expect(member.findComponent({ name: 'PriorityPopoverStub' }).exists()).toBe(true)
+        expect(member.find('.report-due-stub').exists()).toBe(true)
     })
 
     it('emits picked member ids and locks dismissal while a nested picker is open', async () => {

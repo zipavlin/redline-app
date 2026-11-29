@@ -3,7 +3,7 @@
  * Annotation capture orchestrator: annotate → crop → describe. Wraps the
  * framework-agnostic AnnotationCapture + ScreenshotCapture classes.
  */
-import { nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useBodyScrollLock } from 'reka-ui'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
@@ -11,6 +11,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { ScreenshotCapture } from '@/core/capture/screenshot'
 import { AnnotationCapture } from '@/core/capture/annotation'
 import { pagePixelsToPin } from '@/domain/pin'
+import { allows, capabilitiesFor } from '@/domain/capabilities'
 import type { Priority } from '@/domain/priority'
 import { useCreateReport } from '@/resources/report/mutations'
 import { useAssignCreatedReportMembers } from '@/resources/report/mentions'
@@ -28,6 +29,8 @@ const store = useStore<WidgetStore>()
 const toast = useToast()
 const createReport = useCreateReport()
 const { assign } = useAssignCreatedReportMembers()
+/** Member assignment needs the same update reach the member control reads. */
+const canAssignMembers = computed(() => allows(capabilitiesFor(store.auth.user?.role).update, true))
 
 // State
 const step = ref<'annotation' | 'crop' | 'body' | null>(null)
@@ -172,7 +175,7 @@ async function onBodySubmit(body: string, priority: Priority, memberIds: string[
             system: system.value,
         })
         // Picked members + body mentions are assigned after the report exists.
-        await assign(saved.id, body, memberIds)
+        if (canAssignMembers.value) await assign(saved.id, body, memberIds)
         toast.add({ title: 'Report submitted', color: 'success' })
         store.loadReports()
         cancel()

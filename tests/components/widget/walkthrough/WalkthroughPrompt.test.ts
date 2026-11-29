@@ -111,7 +111,7 @@ describe('walkthrough prompt', () => {
         expect(modalOpen()).toBe(false)
     })
 
-    it('stays closed for signed-out visitors and guests', async () => {
+    it('stays closed for signed-out visitors and asks a guest like any account', async () => {
         mountPrompt(null)
         await flushPromises()
         expect(modalOpen()).toBe(false)
@@ -119,7 +119,7 @@ describe('walkthrough prompt', () => {
 
         mountPrompt({ ...firstRunUser(), role: 'guest' })
         await flushPromises()
-        expect(modalOpen()).toBe(false)
+        expect(modalOpen()).toBe(true)
     })
 
     it('stays closed once the user has seen it', async () => {

@@ -124,6 +124,7 @@ function mountEditor(options: { props?: Record<string, unknown>; user?: EditorUs
 }
 
 const reporter: EditorUser = { id: 'u1', name: 'Ada', email: 'ada@example.com', role: 'reporter' }
+const guest: EditorUser = { id: 'u2', name: 'Gus', email: 'gus@example.com', role: 'guest' }
 
 describe('Editor clipboard-image paste glue', () => {
     it('falls through (returns false) for an image paste when no handleImagePaste prop is set', () => {
@@ -168,10 +169,9 @@ describe('Editor mention menu', () => {
         expect(wrapper.find('.ueditor-mention-menu-stub').exists()).toBe(true)
     })
 
-    it('does not render the mention menu for a guest', () => {
-        const wrapper = mountEditor()
-
-        expect(wrapper.find('.ueditor-mention-menu-stub').exists()).toBe(false)
+    it('does not render the mention menu for a guest or a signed-out visitor', () => {
+        expect(mountEditor({ user: guest }).find('.ueditor-mention-menu-stub').exists()).toBe(false)
+        expect(mountEditor().find('.ueditor-mention-menu-stub').exists()).toBe(false)
     })
 
     it('does not render the mention menu when the mention prop is disabled', () => {
@@ -189,7 +189,12 @@ describe('Editor mention menu', () => {
         ])
     })
 
-    it('does not preload candidates for a guest', async () => {
+    it('does not preload candidates for a guest or a signed-out visitor', async () => {
+        mountEditor({ user: guest })
+        await flushPromises()
+
+        expect(mentionMenuProps.value).toBeUndefined()
+
         mountEditor()
         await flushPromises()
 

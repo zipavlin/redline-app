@@ -17,7 +17,6 @@ export interface WalkthroughStep {
 /** What the widget can show right now, read from the store by the composable. */
 export interface WalkthroughFacts {
     authenticated: boolean
-    guest: boolean
     /** The toolbar's action stack exists only while expanded. */
     expanded: boolean
     /** The create-report composer is open (a pin was placed). */
@@ -57,8 +56,8 @@ const PIN_STEP: WalkthroughStep = {
 }
 
 export function walkthroughSteps(facts: WalkthroughFacts): WalkthroughStep[] {
-    // Guests have no walkthrough flag, so the widget's tour is authenticated-only.
-    if (!facts.authenticated || facts.guest) return []
+    // The tour is authenticated-only: its flag lives on the user row.
+    if (!facts.authenticated) return []
     // A collapsed toolbar renders none of the three target buttons.
     if (!facts.expanded) return []
     return [...TOOLBAR_STEPS, ...(facts.reportOpen ? FORM_STEPS : [PIN_STEP])]

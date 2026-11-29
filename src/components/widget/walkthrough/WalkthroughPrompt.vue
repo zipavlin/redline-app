@@ -20,7 +20,6 @@ const open = computed({
     get: () =>
         !answered.value &&
         !!store.auth.user &&
-        store.auth.user.role !== 'guest' &&
         store.auth.user.walkthrough_seen === false &&
         store.feature('walkthrough'),
     set: (value: boolean) => {

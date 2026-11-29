@@ -26,9 +26,9 @@ Remember-me does not apply, and registration is closed. The fail-closed default 
 
 The form includes a "Remember me" switch. When checked, the session is refreshed on page load and kept across refreshes. When unchecked, the session is not renewed on load.
 
-## Guest mode
+## Guest role
 
-If the backend enables guest reporting, unauthenticated users can use the widget without signing in: capture modes start without a session and reports are submitted as a guest. The toolbar keeps a login button so a guest can sign in at any time. If guest reporting is not enabled, the widget shows just the login button, and any interaction that needs a session opens the Sign in modal instead.
+A guest is an ordinary authenticated account with the least rights, not a login-less mode: it signs in like any other user and then creates reports, sees and edits only its own, and comments only on its own reports. Status, member, priority and due-date controls stay unavailable to it. There is no anonymous submission path. See [Roles](03-roles.md).
 
 ## Forgot password
 

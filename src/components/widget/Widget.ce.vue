@@ -7,7 +7,7 @@
  *    namespace + context, and provide `redline` + `store` at the app level (so the
  *    Pinia store's inject('redline') and shared components' useStore() resolve).
  *  - Fetch the public `GET /redline/api/bootstrap` at mount and fold it onto the
- *    runtime config (features/guest/auth/mail/csrf). The whole tree is gated on
+ *    runtime config (features/auth/mail/csrf). The whole tree is gated on
  *    `ready`, so the widget fails closed (renders nothing) until bootstrap resolves.
  *  - Create the in-shadow portal target for Nuxt UI overlays and wrap the tree in
  *    <UApp :portal>, so modals/popovers/tooltips/drawers/toasts render *styled*
@@ -32,7 +32,6 @@ import { useWalkthrough } from '@/composables/useWalkthrough'
 import type { RedlineContext } from '@/composables/useApi'
 
 import Toolbar from '@/components/widget/toolbar/Toolbar.vue'
-import GuestToolbar from '@/components/widget/toolbar/GuestToolbar.vue'
 import PinOverlay from '@/components/widget/pin/PinOverlay.vue'
 import PinLayer from '@/components/widget/pin/PinLayer.vue'
 import ReportModal from '@/components/widget/report/Report.vue'
@@ -49,7 +48,7 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 // Config (element attributes / DOM properties)
 /**
  * Only transport/placement config arrives via attributes; capability flags
- * (features, guest mode, auth provider settings, mail status) come from bootstrap.
+ * (features, auth provider settings, mail status) come from bootstrap.
  */
 const props = withDefaults(defineProps<{
     api?: string
@@ -78,7 +77,6 @@ const sameOrigin = new URL(baseUrl, location.href).origin === location.origin
 const config = reactive<BootstrapRuntimeConfig>({
     url: baseUrl,
     dashboard: props.dashboard ?? location.origin + '/redline',
-    guest: false,
     theme: props.theme,
     position: props.position,
     expanded: parseBool(props.expanded),
@@ -177,7 +175,6 @@ provide('modeManager', { activatePin, activateAnnotation, activateVideo, exitCur
  * we neither pollute nor depend on the host document's class.
  */
 const isDark = computed(() => store.settings.theme === 'dark')
-const isAuthed = computed(() => !!store.auth.user)
 
 /**
  * Toasts appear opposite the toolbar's vertical edge so they never sit under it
@@ -291,8 +288,7 @@ onUnmounted(() => {
 <template>
     <div v-if="ready" ref="rootRef" data-redline-root :class="{ dark: isDark }">
         <UApp :portal="portalEl" :toaster="{ position: toasterPosition }">
-            <Toolbar v-if="isAuthed" />
-            <GuestToolbar v-else />
+            <Toolbar />
 
             <PinOverlay ref="pinOverlay" />
 

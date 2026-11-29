@@ -7,7 +7,8 @@ is extracted from the *actual implemented code* - the current backend
 (`redline-laravel`, Composer package `zipavlin/redline`) is the reference
 implementation - and never invented from a design doc, except that a breaking
 change may be authored here first as a spec the implementations then satisfy
-(v5's `files` removal and v4's `system` rules were; see How to update this contract).
+(v5's `files` removal and guest rework, and v4's `system` rules, were; see How
+to update this contract).
 
 ## Ownership
 
@@ -33,12 +34,12 @@ change may be authored here first as a spec the implementations then satisfy
   callers use an existing endpoint, e.g. opening a LIST to any authenticated
   user). Backends may ship these independently.
 - **Major (3.0)**: any breaking change - renamed/removed fields, changed
-  status codes or envelopes (v5: the `files` feature flag was removed - see
-  `bootstrap.md`; v4: the report's `browser` field was replaced by
-  the `system` map - see `system.md`; v3: authentication-denied responses
-  changed from HTTP 401 to HTTP 403 with an added
-  `"error": "unauthenticated"` marker, requiring coordinated frontend+backend
-  releases), a **tightened** access
+  status codes or envelopes (v5: the `files` feature flag was removed and
+  the guest rework made guest an authenticated role - see `bootstrap.md` and
+  `auth.md`; v4: the report's `browser` field was replaced by the `system`
+  map - see `system.md`; v3: authentication-denied responses changed from
+  HTTP 401 to HTTP 403 with an added `"error": "unauthenticated"` marker,
+  requiring coordinated frontend+backend releases), a **tightened** access
   gate or otherwise altered auth semantics that break an existing conforming
   caller, removed endpoints.
   Major versions require **coordinated releases across the backend and the
@@ -53,9 +54,9 @@ change may be authored here first as a spec the implementations then satisfy
 1. Change the backend first, then the frontend, or vice versa - the contract
    must always match what BOTH sides actually do. A breaking change may
    instead be authored here first, as a spec the implementations then
-   satisfy: v5's `files` removal and v4's `system` rules were written
-   contract-first, ahead of the implementation, per the cross-repo change
-   protocol.
+   satisfy: v5's `files` removal and guest rework, and v4's `system` rules,
+   were written contract-first, ahead of the implementation, per the cross-repo
+   change protocol.
 2. Re-extract from code, not from memory: `routes/api.php`, the API
    controllers, `src/Http/Query/QuerySchema.php`, `config/redline.php`, the
    auth/CSRF middleware, and the frontend's `src/core/api/*`,
@@ -75,7 +76,7 @@ change may be authored here first as a spec the implementations then satisfy
 | `bootstrap.md`          | The public bootstrap payload + consumer fail-closed behavior         |
 | `bootstrap.schema.json` | JSON Schema (draft 2020-12) for the `BootstrapResponse` shape        |
 | `errors.md`             | Error envelope formats, status codes, rate-limit behavior            |
-| `auth.md`               | Authentication contract: JWT cookie, double-submit CSRF, Bearer, guest mode |
+| `auth.md`               | Authentication contract: JWT cookie, double-submit CSRF, Bearer, guest role |
 | `mcp.md`                | MCP server surface: endpoint, bearer `rlm_` tokens, tool list, error semantics |
 | `system.md`             | The report's `system` field: section shapes, naming rules, ownership, visibility, sanitiser limits, callback transport |
 
@@ -86,4 +87,5 @@ change may be authored here first as a spec the implementations then satisfy
   (default `/redline/api`). Host config: `REDLINE_PATH` / `config('redline.path')`.
 - Every claim traces to the implementation read for version 3; the v4
   `system` rules were authored contract-first and are now satisfied by the
-  implementations.
+  implementations, and the v5 guest rework is authored contract-first and is
+  not implemented yet.

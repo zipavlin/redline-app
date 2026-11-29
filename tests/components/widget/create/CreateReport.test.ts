@@ -336,11 +336,22 @@ describe('CreateReport member assignment', () => {
         expect(mounted.api.report.store).toHaveBeenCalledTimes(1)
     })
 
-    it('hides the members control for guests', () => {
+    it('hides the member, priority and due controls for a guest', () => {
         stubCanvas()
-        wrapper = mountReport(['screenshots']).wrapper
+        const guest = { id: 'g1', name: 'Gus', email: 'gus@test.dev', role: 'guest' }
+        wrapper = mountReport(['screenshots'], { user: guest }).wrapper
 
         expect(wrapper.find('.report-members-stub').exists()).toBe(false)
+        expect(wrapper.find('.report-due-stub').exists()).toBe(false)
+        expect(wrapper.findComponent(PriorityPopover).exists()).toBe(false)
+
+        wrapper.unmount()
+        const reporter = { id: 'u1', name: 'Ada', email: 'ada@test.dev', role: 'reporter' }
+        wrapper = mountReport(['screenshots'], { user: reporter }).wrapper
+
+        expect(wrapper.find('.report-members-stub').exists()).toBe(true)
+        expect(wrapper.find('.report-due-stub').exists()).toBe(true)
+        expect(wrapper.findComponent(PriorityPopover).exists()).toBe(true)
     })
 })
 

@@ -13,9 +13,10 @@
  * removes the deadline immediately. The select accumulates the presets plus one
  * entry per calendar-picked date for the current session (reset on every open).
  *
- * Draft hosts gate guest rendering themselves; committed editing is gated by the
- * `canEdit` prop - the chip stays openable read-only when it is false (the body
- * shows the deadline without edit controls, and no mutation can fire).
+ * Draft hosts hide the control for a role without the update reach; committed
+ * editing is gated by the `canEdit` prop - the chip stays openable read-only
+ * when it is false (the body shows the deadline without edit controls, and no
+ * mutation can fire).
  *
  * Every pick is computed in the VIEWER'S LOCAL zone and converted to a UTC
  * RFC3339 string with `toISOString()` for the wire (single stored source of truth).

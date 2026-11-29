@@ -8,6 +8,7 @@ import type { Editor as TipTapEditor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
+import { allows, capabilitiesFor } from '@/domain/capabilities'
 import type { WalkthroughControls } from '@/composables/useWalkthrough'
 import { usePinAnchor } from '@/composables/usePinAnchor'
 import { getPinCoordinates } from '@/core/pin'
@@ -50,7 +51,7 @@ const isPasting = ref(false)
 // Draft member selection - kept local, only persisted after the report exists.
 const selectedMemberIds = ref<string[]>([])
 const isMembersOpen = ref(false)
-// Draft deadline - guests may set due_at at create (mirrors priority), so it is ungated.
+// Draft deadline; the control is hidden for a role without the UPDATE reach.
 const selectedDueAt = ref<string | null>(null)
 const isDueOpen = ref(false)
 // Host callback sections, collected once when the composer opens.
@@ -133,7 +134,7 @@ const suggestionItems = computed<EditorSuggestionMenuItem[][]>(() => {
 
 const isBodyFilled = computed(() => !isHtmlEmpty(body.value))
 
-const showMembers = computed(() => !!store.auth.user)
+const canConfigure = computed(() => allows(capabilitiesFor(store.auth.user?.role).update, true))
 
 const open = computed({
     get: () => !!store.report.pending,
@@ -266,7 +267,8 @@ async function onSubmit() {
             system: system.value,
         })
         // Mentioned users join the explicitly picked ones (deduped) as members.
-        await assign(saved.id, body.value, selectedMemberIds.value)
+        // Only a role with the update reach may assign them; a guest's mentions are inert.
+        if (canConfigure.value) await assign(saved.id, body.value, selectedMemberIds.value)
         toast.add({ title: 'Report submitted', color: 'success' })
         store.report.pending = null
         store.loadReports()
@@ -490,7 +492,7 @@ function onHighlightKeydown(event: KeyboardEvent) {
 
                         <!-- Members -->
                         <MemberPopover
-                            v-if="showMembers"
+                            v-if="canConfigure"
                             v-model:member-ids="selectedMemberIds"
                             v-model:open="isMembersOpen"
                             placement="top-start"
@@ -498,10 +500,11 @@ function onHighlightKeydown(event: KeyboardEvent) {
                         />
 
                         <!-- Priority -->
-                        <PriorityPopover v-model="priority" v-model:open="isPriorityOpen" />
+                        <PriorityPopover v-if="canConfigure" v-model="priority" v-model:open="isPriorityOpen" />
 
                         <!-- Due -->
                         <DuePopover
+                            v-if="canConfigure"
                             v-model:due-at="selectedDueAt"
                             v-model:open="isDueOpen"
                             placement="top-start"

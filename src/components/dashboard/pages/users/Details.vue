@@ -6,6 +6,7 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useUpdateUserMutation, useDeleteUserMutation } from '@/resources/user/mutations'
 import { generatePassword } from '@/core/password'
+import { roleColor, roleLabel } from '@/domain/role'
 
 const store = useStore<DashboardStore>()
 const toast = useToast()
@@ -37,20 +38,6 @@ const statusLabel = (status: string): string => {
     if (status === 'approved') return 'Active'
     if (status === 'pending') return 'Pending'
     return status
-}
-
-const roleColor = (role?: string): string => {
-    if (role === 'admin') return 'primary'
-    if (role === 'developer') return 'info'
-    if (role === 'reporter') return 'neutral'
-    return 'neutral'
-}
-
-const roleLabel = (role?: string): string => {
-    if (role === 'admin') return 'Admin'
-    if (role === 'developer') return 'Developer'
-    if (role === 'reporter') return 'Reporter'
-    return '-'
 }
 
 function seedForm() {

@@ -8,7 +8,7 @@ Redline is a bug-reporting tool for staging and hosted applications. It ships as
 
 The widget (`src/widget.ts`) is a Vue custom element registered as `<redline-widget>`. It renders in a Shadow DOM, so it is fully isolated from the host page: no style bleed in either direction. It appears as a floating toolbar that lets users pin a location on the page and attach a description and, if the backend enables it, a screenshot annotation or a screen recording. Created reports appear as pins on the page and can be opened, moved, and discussed in place.
 
-The widget is configured only through element attributes (`api`, `dashboard`, `csrf`, `theme`, `position`, `expanded`). Everything else - which capabilities are available (screenshots, videos, comments, guest mode, registration, mail) - is fetched at mount from the backend's public bootstrap endpoint and fails closed: if the endpoint is unreachable, the widget starts with those capabilities disabled.
+The widget is configured only through element attributes (`api`, `dashboard`, `csrf`, `theme`, `position`, `expanded`). Everything else - which capabilities are available (screenshots, videos, comments, registration, mail) - is fetched at mount from the backend's public bootstrap endpoint and fails closed: if the endpoint is unreachable, the widget starts with those capabilities disabled.
 
 ## The dashboard
 
@@ -22,7 +22,7 @@ Like the widget, the dashboard reads its capability flags from the backend boots
 
 ## Roles at a glance
 
-A user is one of four roles: guest, reporter, developer, or admin (see `src/domain/role.ts`). The role determines what a user can do - for example, which statuses a user may move a report to. Roles are a backend concept; the frontend only displays and enforces what the backend reports. Guests are unauthenticated users who can, if the backend enables guest mode, file reports. See [Roles](03-roles.md).
+A user is one of four roles: guest, reporter, developer, or admin (see `src/domain/role.ts`). The role determines what a user can do - for example, which statuses a user may move a report to - through the role-to-capability rows in `src/domain/capabilities.ts`. Roles are a backend concept; the frontend only displays and enforces what the backend reports. A guest is an ordinary authenticated account with the least rights, not a login-less mode. See [Roles](03-roles.md).
 
 ## How a report flows
 

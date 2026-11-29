@@ -1,7 +1,7 @@
 /**
  * Public bootstrap fetch - replaces server-injected capability attributes.
  *
- * The host no longer injects `features`/`fields`/`guest`/`can-register`/
+ * The host no longer injects `features`/`fields`/`can-register`/
  * `mail-configured`/`requires-approval`/`csrf-cookie` attributes onto
  * `<redline-widget>` / `<redline-dashboard>`. Instead the frontend fetches the
  * public read-only `GET /redline/api/bootstrap` (path `bootstrap` relative to
@@ -10,7 +10,7 @@
  *
  * Fail-closed contract: on ANY failure (non-ok result, network rejection, or a
  * malformed body) the runtime keys keep their fail-closed defaults -
- * `features: []`, `guest: false`, `canLogin: true`, `canRegister: false`,
+ * `features: []`, `canLogin: true`, `canRegister: false`,
  * `canSelectRole: false`, `mailConfigured: false`, `fields: []`, and the CSRF
  * name from the element's attribute hint - so the widget/dashboard degrade to
  * the least privileged behavior (login stays enabled for local auth providers,
@@ -32,7 +32,6 @@ export interface BootstrapResponse {
     version: number
     features: string[]
     capabilities: {
-        guest_reporting: boolean
         auth: {
             can_login: boolean
             can_register: boolean
@@ -50,7 +49,6 @@ export interface BootstrapResponse {
 /** Fail-closed runtime keys `applyBootstrap` produces, as the flat config. */
 export interface BootstrapRuntimeConfig {
     features: string[]
-    guest: boolean
     canLogin: boolean
     canRegister: boolean
     canSelectRole: boolean
@@ -90,12 +88,11 @@ export async function fetchBootstrap(client: Pick<ApiClient, 'get'>): Promise<Bo
 
 /**
  * Fold the nested bootstrap wire shape onto the flat runtime config keys, in
- * place. Only the ten known keys are touched; everything else (transport,
+ * place. Only the nine known keys are touched; everything else (transport,
  * placement, surface) is left as-is.
  */
 export function applyBootstrap(config: Record<string, unknown>, bootstrap: BootstrapResponse): void {
     config.features = bootstrap.features
-    config.guest = bootstrap.capabilities.guest_reporting
     config.canLogin = bootstrap.capabilities.auth.can_login
     config.canRegister = bootstrap.capabilities.auth.can_register
     config.canSelectRole = bootstrap.capabilities.auth.can_select_role

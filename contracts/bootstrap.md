@@ -14,7 +14,6 @@ No secrets or request data - only capability flags and config names.
   "version": 5,
   "features": [],
   "capabilities": {
-    "guest_reporting": false,
     "auth": {
       "can_login": true,
       "can_register": true,
@@ -34,9 +33,8 @@ No secrets or request data - only capability flags and config names.
 
 | Field | Type | Default (OpenAuthProvider, no config) | Description |
 |---|---|---|---|
-| `version` | integer | `5` | Contract version. Bumped only on breaking contract changes. v5 removed the `files` feature flag from `features`. v4 replaced the report `browser` field with the `system` map (see `system.md`; coordinated release required). v2 removed the report `has_media` filter in favor of the separate `screenshot:exists` / `video:exists` existence filters (see wire note below). v3 changed authentication-denied responses from HTTP 401 to HTTP 403 with an added `error: "unauthenticated"` marker and made `GET /auth/me` answer `200 {"user": null}` when no credentials are presented |
+| `version` | integer | `5` | Contract version. Bumped only on breaking contract changes. v5 removed the `files` feature flag from `features` and folded the guest rework in - guest is an authenticated role (see `auth.md`). v4 replaced the report `browser` field with the `system` map (see `system.md`; coordinated release required). v2 removed the report `has_media` filter in favor of the separate `screenshot:exists` / `video:exists` existence filters (see wire note below). v3 changed authentication-denied responses from HTTP 401 to HTTP 403 with an added `error: "unauthenticated"` marker and made `GET /auth/me` answer `200 {"user": null}` when no credentials are presented |
 | `features` | string[] | `[]` | Enabled feature flags - opt-in: a feature is enabled if and only if its name is listed in `REDLINE_FEATURES` (comma-separated; an empty default enables none). Names (six): `screenshots`, `videos`, `comments`, `mcp`, `walkthrough` (the widget may show a first-run product walkthrough to authenticated users), `diagnostics` (the widget records console and network failures into `system` - see `system.md`); missing from the list = disabled |
-| `capabilities.guest_reporting` | boolean | `false` | `redline.auth.guest` - anonymous report submission allowed |
 | `capabilities.auth.can_login` | boolean | `true` | `AuthProvider::canLogin()` (false for CloudAuthProvider) |
 | `capabilities.auth.can_register` | boolean | `true` | `AuthProvider::canRegister()` (false for closed/cloud) |
 | `capabilities.auth.fields` | array of field descriptors | `[]` | Extra provider-specific registration fields rendered by the widget/dashboard. Descriptor: `{ "name": string, "type": "string"\|"number"\|"password"\|"pin", "label"?, "placeholder"?, ... }` (index-signature; structural) |
@@ -59,7 +57,6 @@ throws. On `null` (or before bootstrap resolves) the runtime keeps the
 | Runtime key | Fail-closed default |
 |---|---|
 | `features` | `[]` (all features appear disabled) |
-| `guest` (guest_reporting) | `false` |
 | `canLogin` | `true` (login stays available for local auth providers) |
 | `canRegister` | `false` (no self-registration shown) |
 | `requiresApproval` | `false` |
@@ -74,7 +71,7 @@ not compared at mount. Fail-closed behavior is triggered only by unreachable
 or malformed payloads. (Version-gating is reserved for a future major
 contract.)
 
-On success, `applyBootstrap()` folds exactly the ten known keys onto the runtime
+On success, `applyBootstrap()` folds exactly the nine known keys onto the runtime
 config and - for the cookie transport - repoints the CSRF cookie/header names
 at the server-advertised ones. Transport/placement config (`api`, `dashboard`,
 `theme`, `position`, `expanded`) always comes from the host element

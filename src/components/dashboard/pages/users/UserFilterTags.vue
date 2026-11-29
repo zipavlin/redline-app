@@ -6,14 +6,9 @@
  */
 import { useStore } from '@/composables/useStore'
 import type { DashboardStore } from '@/store/dashboard'
+import { roleLabel } from '@/domain/role'
 
 const store = useStore<DashboardStore>()
-
-const roleLabel = (role: string): string => ({
-    admin: 'Admin',
-    developer: 'Developer',
-    reporter: 'Reporter',
-}[role] ?? role)
 </script>
 
 <template>

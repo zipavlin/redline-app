@@ -41,7 +41,6 @@ vi.mock('@/composables/useWalkthrough', () => ({
     useWalkthrough: () => ({ active: false, steps: [], start: vi.fn(), next: vi.fn(), finish: vi.fn() }),
 }))
 vi.mock('@/components/widget/toolbar/Toolbar.vue', () => ({ default: { template: '<div />' } }))
-vi.mock('@/components/widget/toolbar/GuestToolbar.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/widget/pin/PinOverlay.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/widget/pin/PinLayer.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/widget/report/Report.vue', () => ({ default: { template: '<div />' } }))
@@ -130,7 +129,7 @@ describe('Widget highlight intent', () => {
         expect(toastAdd).toHaveBeenCalledWith({ title: 'Finish the open report first', color: 'info' })
     })
 
-    it('does not arm for an unauthenticated non-guest user', async () => {
+    it('does not arm for a signed-out visitor', async () => {
         const map = await mountWidget()
         storeMock.auth.user = null
 
@@ -218,10 +217,9 @@ describe('Widget system callback registration', () => {
 
 describe('Widget capture gate', () => {
     const bootstrapWith = (features: string[]): BootstrapResponse => ({
-        version: 4,
+        version: 5,
         features,
         capabilities: {
-            guest_reporting: false,
             auth: {
                 can_login: true,
                 can_register: false,

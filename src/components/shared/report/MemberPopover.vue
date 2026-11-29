@@ -10,8 +10,8 @@
  *   is persisted - the parent owns the selection via `v-model:memberIds` and assigns it
  *   after the create call succeeds.
  *
- * Draft hosts gate rendering on authentication (guests never see the control); the
- * component does not gate itself in draft mode.
+ * Draft hosts gate rendering on the role's update reach (a guest never sees the
+ * control); the component does not gate itself in draft mode.
  *
  * Candidate users come from GET /user, fetched lazily once the picker first opens, and
  * degrade to the current user on 403/empty so "Assign to me" stays available.

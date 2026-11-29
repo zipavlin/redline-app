@@ -89,7 +89,7 @@ Each pass produces one IIFE bundle (`vite.config.ts` uses lib+IIFE, one entry pe
 
 - **Widget** - a Vue Custom Element rendered into a **Shadow DOM**: fully isolated from
   the host page (no Tailwind prefix, no style bleed either way). No router. Capability
-  flags (features, guest mode, auth provider settings, mail status) are fetched at mount
+  flags (features, auth provider settings, mail status) are fetched at mount
   from the public `GET /{path}/api/bootstrap` and **fail closed** if unreachable. Element
   attributes carry only transport/placement config (`api`/`dashboard`/`csrf`/`theme`,
   plus optional `position`/`expanded`). No constructor API and configuration is

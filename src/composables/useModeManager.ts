@@ -5,11 +5,10 @@
  * found with document.getElementById, so the root passes a `resolveOverlay` getter
  * that returns the PinOverlay component's exposed elements.
  */
-import { inject, markRaw } from 'vue'
+import { markRaw } from 'vue'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
 import { ElementCapture } from '@/core/capture/element'
-import type { RedlineContext } from '@/composables/useApi'
 import { useToast } from '@nuxt/ui/composables/useToast'
 
 interface OverlayEls {
@@ -22,7 +21,6 @@ let _elementCapture: ElementCapture | null = null
 
 export function useModeManager(resolveOverlay: () => OverlayEls | null) {
     const store = useStore<WidgetStore>()
-    const redline = inject<RedlineContext>('redline') as RedlineContext
     const toast = useToast()
 
     // Functions
@@ -94,11 +92,11 @@ export function useModeManager(resolveOverlay: () => OverlayEls | null) {
     function resumePinHighlight() { _elementCapture?.resumeHighlight() }
 
     /**
-     * Returns true if authenticated (or guest mode). Otherwise stores the callback
-     * to retry after login and returns false.
+     * Returns true if authenticated. Otherwise stores the callback to retry after
+     * login and returns false.
      */
     function _ensureAuth(callback: () => void): boolean {
-        if (store.auth.user || redline.config.guest) return true
+        if (store.auth.user) return true
         store.auth.callback = callback ?? (() => {})
         return false
     }

@@ -1,8 +1,6 @@
 /**
- * Auth slice - shared by the widget and dashboard stores. Owns reactive `auth`
- * state, session bootstrap (via GET /auth/me, cookies sent automatically in
- * cookie mode), and post-auth activation. Depends only on the injected
- * `redline` context (for `redline.api.auth.*`).
+ * Auth slice - auth state, session bootstrap and post-auth activation,
+ * shared by the widget and dashboard stores.
  */
 import { nextTick, reactive, watch } from 'vue'
 import { identity } from '@/core/storage'
@@ -35,7 +33,6 @@ function isUserSignedOut(result: ApiResult<AuthMe>): boolean {
 }
 
 export function authSlice(redline: RedlineContext) {
-    // State
     const auth = reactive<AuthState>({
         user: null,
         callback: null,
@@ -55,7 +52,6 @@ export function authSlice(redline: RedlineContext) {
         auth.user = toAuthUser(cachedUser as unknown as AuthUser)
     }
 
-    // Functions
     /**
      * Async session check - always runs on mount, so a cached user alone can
      * never fake an authenticated session when the cookie has died. The

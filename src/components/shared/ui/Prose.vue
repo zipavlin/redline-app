@@ -1,9 +1,7 @@
 <script setup lang="ts">
 /**
- * Renders sanitized rich-text HTML (report/comment bodies). The backend
- * sanitizes on write, so this mirrors the previous Html.vue behavior.
- * Styling comes from the global `.redline-prose` class (see _base.css) so it
- * works both in the dashboard and inside the widget's shadow root.
+ * Renders rich-text HTML the backend already sanitized; `.redline-prose` carries
+ * the styling on both surfaces.
  */
 defineProps<{ html?: string | null }>()
 </script>

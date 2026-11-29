@@ -36,7 +36,6 @@ export function reportSlice() {
         pending: null,
     })
 
-    // Functions
     function sortReports(key: keyof SelectedReport) {
         report.list.sort((a, b) => {
             const av = a[key] as unknown as string | number

@@ -14,12 +14,7 @@ const { confirm } = useConfirm()
 const updateUser = useUpdateUserMutation()
 const deleteUser = useDeleteUserMutation()
 
-// Form state
-/**
- * Local refs, re-seeded from store.users.active on every selection change so
- * switching rows silently discards any unsaved edits (same as the comment draft
- * pattern in Reports Details).
- */
+/** Local refs re-seeded from store.users.active on every selection change, so switching rows discards unsaved edits. */
 const formStatus = ref<string>('approved')
 const formRole = ref<string>('reporter')
 const formName = ref<string>('')
@@ -50,10 +45,8 @@ function seedForm() {
     formPassword.value = ''
 }
 
-// Re-seed whenever a different user is selected.
 watch(() => store.users.active?.id, () => seedForm(), { immediate: true })
 
-// Save / Save & Approve
 async function save(approve = false) {
     if (!store.users.active) return
     const data: Record<string, unknown> = {
@@ -75,7 +68,6 @@ async function save(approve = false) {
     }
 }
 
-// Delete
 async function deleteUserAction() {
     if (!store.users.active) return
     const ok = await confirm(

@@ -1,8 +1,4 @@
-/**
- * Pin coordinate resolution - the DOM-reading orchestrator over the pure math in
- * domain/pin.ts. Reads the live DOM (selector resolution, element rect, scroll
- * dimensions), so it lives in core/.
- */
+/** Pin coordinate resolution - the DOM-reading orchestrator over the pure math in domain/pin.ts. */
 import { resolveSelector } from '@/core/selector'
 import { pinToElementPixels, pinToPagePixels, type PinCoordinates } from '@/domain/pin'
 
@@ -14,11 +10,7 @@ export interface Pin {
     scroll_y?: number
 }
 
-/**
- * Returns absolute page-pixel {pageX, pageY} for a report's pin.
- * If pin.prefer_selector, resolves the element and uses element-relative percentages;
- * otherwise treats pin.x/y as percentages of the full scroll dimensions.
- */
+/** Absolute page pixels for a report's pin; selector-relative when `prefer_selector` is set. */
 export function getPinCoordinates(report: { pin: Pin | null; element?: string | Element | null }): PinCoordinates | null {
     const pin = report.pin
     if (!pin) return null

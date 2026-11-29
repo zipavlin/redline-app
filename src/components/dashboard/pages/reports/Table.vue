@@ -56,7 +56,6 @@ const { data: membersData, error: membersError } = useMemberCandidates({
     enabled: () => store.auth.user?.isDeveloper === true,
 })
 
-// Computed
 const rows = computed<DashboardReportRow[]>(() => listData.value?.data ?? [])
 const counts = computed(() => tabCounts.value ?? { all: 0, unresolved: 0, resolved: 0 })
 const total = computed(() => listData.value?.meta.total ?? 0)
@@ -132,13 +131,7 @@ const memberIds = computed({
     set: (value: string[] | undefined) => { store.report.filter.memberIds = value ?? [] },
 })
 
-/**
- * A plain 403 is the member-policy denial; a 403 carrying the
- * `unauthenticated` marker is a dead session and must NOT deny the filter.
- * The cached-user gate in `showMemberFilter` holds only at mount - a session
- * dying mid-session leaves auth.user populated - so the query error is
- * checked here on every refetch.
- */
+// Plain 403 = policy denial; a 403 carrying the unauthenticated marker is a dead session, so it must not deny the filter.
 const memberFilterDenied = computed(() => isMemberFilterDenied(membersError.value))
 
 const showMemberFilter = computed(() => store.auth.user?.isDeveloper === true && !memberFilterDenied.value)
@@ -151,11 +144,7 @@ const hasAdvancedFilters = computed(() =>
     || store.report.filter.dueState !== 'any',
 )
 
-// Shared table behavior (selection, keyboard nav, sort, column visibility).
-/**
- * Filters, aggregates, and column definitions stay local; the shared mechanics
- * live in useDashboardTable.
- */
+// Filters and columns stay local; selection, sort and keyboard nav live in useDashboardTable.
 const toggleableColumns = [
     { id: 'status', label: 'Status' },
     { id: 'priority', label: 'Priority' },
@@ -190,7 +179,6 @@ const {
     toggleableColumns,
 })
 
-// Columns
 // Everything renders through cell/header callbacks rather than #<column>-cell slots.
 const columns: TableColumn<DashboardReportRow>[] = [
     {

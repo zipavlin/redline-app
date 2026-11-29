@@ -1,8 +1,4 @@
-/**
- * Walkthrough state - the widget provides one instance beside `modeManager`.
- * The step list is derived from the live store, so the tour follows the toolbar
- * and the create-report composer instead of holding a list that goes stale.
- */
+/** Walkthrough state for the widget; the step list derives from the live store so the tour never goes stale. */
 import { computed, reactive, ref, watch } from 'vue'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'

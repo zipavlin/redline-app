@@ -1,15 +1,4 @@
-/**
- * Layering rules for src. Dependencies point DOWN only:
- *
- *   domain/     ← (leaf) pure business logic - no imports from other app layers
- *   core/       → domain/                         (browser I/O + API transport)
- *   resources/  → core/, domain/, composables/    (feature-based data fetching)
- *   store/      → resources/, domain/, core/, composables/
- *   components/ → everything
- *
- * Cross-resource imports within resources/ are allowed (e.g. comment/mutations.ts
- * importing report/keys.ts for cache invalidation).
- */
+// Layering rules for src: dependencies point down only (components → store → resources → core → domain).
 module.exports = {
     forbidden: [
         {

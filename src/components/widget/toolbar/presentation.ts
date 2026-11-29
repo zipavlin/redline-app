@@ -1,8 +1,4 @@
-/**
- * Presentation metadata for menu/toggle UIs - label + icon maps for the widget
- * toolbar's filter, pin-position, and appearance menus. These are presentation
- * (not enums/type shapes), so they live in domain/, not types/.
- */
+/** Labels and icons for the toolbar's filter, pin-position and appearance menus. */
 
 export interface Filter { key: string; label: string; icon: string }
 export const FILTERS: Filter[] = [

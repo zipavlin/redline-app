@@ -26,14 +26,11 @@ const emit = defineEmits<{
     change: [status: string]
 }>()
 
-// State
 const popoverOpen = defineModel<boolean>('open', { default: false })
 const lifecycleOrder = STATUSES as readonly string[]
 
-// Computed
 /**
- * Role comes from the callsite (widget/dashboard), not from either app store -
- * the component is shared, so it must not read a store to learn the role.
+ * Shared component: the role arrives from the callsite, so it never reads a store.
  */
 const allowedTargets = computed(() => {
     // `role` alone is not the product gate: the changer renders only for author/developer.
@@ -51,7 +48,6 @@ const nextStatus = computed<string | null>(() => {
 
     const currentIdx = lifecycleOrder.indexOf(props.status)
 
-    // Prefer forward targets (index > current), pick closest
     const forward = targets
         .filter(t => lifecycleOrder.indexOf(t) > currentIdx)
         .sort((a, b) => lifecycleOrder.indexOf(a) - lifecycleOrder.indexOf(b))
@@ -59,7 +55,6 @@ const nextStatus = computed<string | null>(() => {
         return forward[0]
     }
 
-    // Fall back to backward targets (re-open), pick closest
     const backward = targets
         .filter(t => lifecycleOrder.indexOf(t) < currentIdx)
         .sort((a, b) => lifecycleOrder.indexOf(b) - lifecycleOrder.indexOf(a))

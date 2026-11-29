@@ -33,7 +33,6 @@ function _onKeyDown(e: KeyboardEvent) {
         data-component="video-record"
         :class="['fixed left-1/2 -translate-x-1/2 flex items-center gap-2 p-1 bg-default rounded-xl shadow-lg border border-default pointer-events-auto', placementClass]"
     >
-        <!-- Annotation tools -->
         <div class="bg-elevated rounded-full flex gap-1 py-0.5 pl-2">
             <div class="flex items-center gap-2">
                 <UIcon

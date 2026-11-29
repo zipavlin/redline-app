@@ -130,10 +130,8 @@ describe('dueColor / dueIcon', () => {
 
 
 /**
- * The display math must compare the stored UTC instant against the same epoch clock
- * as `now`, not against wall-clock text. Building both sides from local Date
- * components keeps the assertion meaningful at any host offset (the test host runs
- * at Europe/Ljubljana, UTC+2 on the frozen 2026-06-15 date).
+ * The display math compares the stored instant on the epoch clock, never wall-clock text;
+ * local Date components keep it meaningful at any host offset (UTC+2 on the frozen date).
  */
 describe('due display math across zones', () => {
     it('compares a stored UTC instant with a local now on the epoch timeline', () => {

@@ -7,11 +7,9 @@ const props = defineProps<{
     autoOpen?: boolean
 }>()
 
-// State
 const open = ref(false)
 const url = ref('')
 
-// Computed
 const active = computed(() => props.editor.isActive('link'))
 const disabled = computed(() => {
     if (!props.editor.isEditable) return true
@@ -35,14 +33,12 @@ watch(() => props.editor, (editor, _, onCleanup) => {
     })
 }, { immediate: true })
 
-// Watchers
 watch(active, (isActive) => {
     if (isActive && props.autoOpen) {
         open.value = true
     }
 })
 
-// Functions
 function setLink() {
     if (!url.value) return
 

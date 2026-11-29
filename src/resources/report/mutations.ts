@@ -11,12 +11,7 @@ import { isUnauthenticatedBody } from '@/core/api/errors'
 import { reportKeys } from '@/resources/report/keys'
 import type { Member, Report } from '@/resources/report/model'
 
-/**
- * Minimal store surface the body-update merge writes back to. The widget and
- * dashboard stores both expose `report.active` + `report.list`, but their entry
- * types differ (SelectedReport vs DashboardReportRow) - the loose index signature
- * keeps this resource-layer code store-agnostic (resources/ must not import store/).
- */
+/** Widget and dashboard store rows differ in type; the index signature keeps this layer store-agnostic (resources/ must not import store/). */
 export interface ReportStoreEntry {
     id: string
     members?: Member[]
@@ -72,13 +67,7 @@ export function applyMembersToStore(store: ReportStoreLike, id: string, members:
     if (row) Object.assign(row, fields)
 }
 
-/**
- * PATCH report/{id} with a new body. On success the returned report is merged
- * into the active Pinia report AND its list entry (widget + dashboard), then the
- * TanStack report lists/detail/aggregates are invalidated. The Pinia merge is
- * mandatory here because active reports live in Pinia (loaded by direct API
- * calls), not in the query cache.
- */
+/** Active reports live in Pinia (loaded by direct API calls), not the query cache, so the PATCH response must be merged into the store too. */
 export function useUpdateReportBodyMutation() {
     const api = useApi()
     const qc = useQueryClient()
@@ -98,7 +87,6 @@ export function useUpdateReportBodyMutation() {
     })
 }
 
-/** DELETE report/{id} - dashboard usage (caller closes the active panel). */
 export function useDeleteReportMutation() {
     const api = useApi()
     const qc = useQueryClient()
@@ -140,11 +128,7 @@ export function useReportStatusMutation() {
     })
 }
 
-/**
- * PATCH report/{id}/priority. Same invalidations as the status mutation, plus a
- * Pinia merge of the fresh row (like the body mutation) so the active dashboard
- * report reflects the new priority without a reopen.
- */
+/** Merge the fresh row into Pinia so the open dashboard report reflects the new priority without a reopen. */
 export function useReportPriorityMutation() {
     const api = useApi()
     const qc = useQueryClient()
@@ -164,11 +148,7 @@ export function useReportPriorityMutation() {
     })
 }
 
-/**
- * PATCH report/{id}/due_at with a new deadline (or null to clear it). The
- * failure carries the raw response so `dueMutationError` can map 422/403 to a
- * toast message - unlike the priority mutation, whose failures are not surfaced.
- */
+/** Failures carry the raw response so `dueMutationError` can map 422/403 to a toast message (unlike the priority mutation). */
 export function useReportDueMutation() {
     const api = useApi()
     const qc = useQueryClient()
@@ -259,10 +239,7 @@ function applyOptimisticMembers(store: ReportStoreLike, { id, kind, userIds, ent
     }
 }
 
-/**
- * Shared add/remove member mutation. `kind` selects the endpoint; the optimistic
- * merge, rollback snapshot, and cache invalidation are identical for both.
- */
+/** Shared add/remove member mutation: `kind` selects the endpoint, the optimistic merge and rollback are identical. */
 export function useMemberMutation(kind: 'add' | 'remove') {
     const api = useApi()
     const qc = useQueryClient()
@@ -312,11 +289,7 @@ export function useRemoveMembersMutation() {
  */
 const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.'
 
-/**
- * Map a member-mutation failure to a user-facing toast title: 422 uses the
- * server's message, a plain 403 is a permission failure, a 403 carrying the
- * unauthenticated marker is an expired session, anything else is the fallback.
- */
+/** Map a member-mutation failure to a toast title: 422 uses the server message, 403 splits permission from expired session. */
 export function memberMutationError(error: unknown, fallback = 'Could not update members'): string {
     const response = (error as { response?: { status?: number; data?: { message?: string } } })?.response
     if (response?.status === 422 && response.data?.message) return response.data.message

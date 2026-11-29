@@ -1,7 +1,3 @@
-/**
- * Shared API types - wire contracts used across all resources.
- */
-
 /** Meta is {total} when unpaginated, {total, per_page, current_page, last_page} when paginated. */
 export interface PaginationMeta {
     total: number
@@ -20,7 +16,6 @@ export interface AggregateResult {
     [target_operator: string]: number | Record<string, number> | Record<string, Record<string, number>>
 }
 
-/** Normalized shape returned by ApiClient. */
 export interface ApiResult<T = unknown> {
     ok: boolean
     status: number

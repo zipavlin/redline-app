@@ -4,15 +4,9 @@ import type { Editor } from '@tiptap/vue-3'
 import UEditor from '@nuxt/ui/components/Editor.vue'
 
 /**
- * Regression guard for the disputed C2 review claim: Nuxt UI's `UEditor` is
- * expected to drop per-node `data-id`/`data-label` because its `renderHTML`
- * (Editor.vue:141-147) merges only `{"data-type":"mention"}` with
- * `options.HTMLAttributes`. In fact the TipTap Mention extension folds the
- * per-node HTMLAttributes into `mergedOptions.HTMLAttributes` *before* calling
- * our `renderHTML` (extension-mention renderHTML ~157-176), so the attributes
- * survive. This test mounts the real `UEditor` - exactly the one our shared
- * `Editor.vue` renders - and asserts the round-trip so the behaviour can never
- * silently regress.
+ * Regression guard: `UEditor`'s renderHTML keeps per-node `data-id`/`data-label` because
+ * TipTap's Mention extension folds them into `mergedOptions.HTMLAttributes` before calling
+ * ours. This mounts the real `UEditor` and asserts the round-trip.
  */
 async function mountEditor(): Promise<Editor> {
     let editor: Editor | undefined

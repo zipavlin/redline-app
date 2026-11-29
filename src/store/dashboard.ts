@@ -1,7 +1,6 @@
 /**
- * Dashboard store (useDashboardStore) - composes domain slices (report, users)
- * with shared slices (auth, settings). Each domain owns its own filter, sort,
- * pagination, and active-item state.
+ * Dashboard store - composes the domain slices (report, users)
+ * with the shared auth and settings slices.
  */
 import { defineStore } from 'pinia'
 import { inject } from 'vue'
@@ -16,7 +15,6 @@ export type { ReportStatusGroup, ReportFilter, ReportDueFilter } from '@/store/d
 export type { UserStatusGroup, UserFilter } from '@/store/dashboard/users'
 
 export const useDashboardStore = defineStore('redline-dashboard', () => {
-    // State
     const redline = inject<RedlineContext>('redline') as RedlineContext
 
     const { auth, activateSession, setNotifyNewReports } = authSlice(redline)
@@ -24,7 +22,6 @@ export const useDashboardStore = defineStore('redline-dashboard', () => {
     const { report, reportFilterParams, reportListParams, openReport, closeReport } = reportSlice(redline, auth)
     const { users, userListParams, openUser, closeUser } = usersSlice(redline)
 
-    // Functions
     function feature(name: string): boolean {
         return ((redline?.config.features as string[]) ?? []).includes(name)
     }

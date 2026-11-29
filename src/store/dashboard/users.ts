@@ -1,7 +1,4 @@
-/**
- * Dashboard users slice - owns user list state, filters, sort, pagination,
- * and active user selection.
- */
+/** Dashboard users slice - list state, filters, sort, pagination and active selection. */
 import { reactive } from 'vue'
 import type { RedlineContext } from '@/composables/useApi'
 import type { UserRow, UserDetail } from '@/resources/user/model'
@@ -47,7 +44,6 @@ export function usersSlice(redline: RedlineContext) {
         page: { page: 1, perPage: 15 },
     })
 
-    // Functions
     function userListParams(): ListParams {
         const parts: ListParams[] = [
             paginateParams(users.page.page, users.page.perPage),

@@ -31,11 +31,8 @@ function makeStore(currentUser: typeof user | null = user) {
 }
 
 /**
- * Auto-imported Nuxt UI components resolve to real file imports (unplugin) and
- * render for real - name-based `global.stubs` cannot intercept them. The sidebar
- * tree (DashboardSidebar + Popover + NavigationMenu + DashboardSearch) mounts
- * standalone; only the UPopover content is teleported into <body>, so assertions
- * read the account menu from there (same pattern as AuthLogin.test.ts).
+ * Auto-imported Nuxt UI components render for real here (`global.stubs` cannot intercept
+ * them), and UPopover's content lands in <body>, so the account menu is read from there.
  */
 function mountSidebar(api: { logout: () => Promise<unknown> }, config: Record<string, unknown> = {}, currentUser: typeof user | null = user) {
     store = makeStore(currentUser)

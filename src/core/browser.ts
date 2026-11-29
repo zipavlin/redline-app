@@ -34,10 +34,7 @@ export function getBrowserDetails() {
     return { name, version, os }
 }
 
-/**
- * The widget's `system` sections: `browser` without an `os` key, and `os` as
- * `{ name }` only - UA parsing rarely yields a reliable OS version.
- */
+/** The widget's `system` sections: `browser` without `os`, and `os` as `{ name }` - UA parsing rarely yields a reliable OS version. */
 export function getSystemSections(): { browser: Browser; os: { name: string } } {
     const details = getBrowserDetails()
     return {
@@ -53,10 +50,7 @@ export function getSystemSections(): { browser: Browser; os: { name: string } } 
     }
 }
 
-/**
- * True when getDisplayMedia is available (secure context + API support).
- * Mobile devices typically lack this API.
- */
+/** True when getDisplayMedia is available; mobile devices typically lack this API. */
 export function canCapture(): boolean {
     return !!navigator.mediaDevices?.getDisplayMedia
 }

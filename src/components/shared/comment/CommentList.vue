@@ -1,13 +1,7 @@
 <script setup lang="ts">
 /**
- * Comment thread rendered as a Nuxt UI Timeline.
- *
- * Presentational for the list itself (pass `comments` in), but owns the
- * per-comment edit/delete affordances: the auth context (`user` prop) gates
- * Edit (author only) and Delete (author OR admin) exactly mirroring the backend
- * policy. Editing swaps the Prose body for the shared InlineEditor and saves via
- * useUpdateCommentMutation (comment list refetches on invalidation); delete goes
- * through useConfirm → useDeleteCommentMutation.
+ * Comment thread as a Nuxt UI Timeline. Owns the per-comment Edit (author only) and
+ * Delete (author or admin) affordances, mirroring the backend policy.
  */
 import { computed, ref } from 'vue'
 import type { Comment } from '@/resources/comment/model'
@@ -43,7 +37,6 @@ const updateComment = useUpdateCommentMutation()
 const deleteComment = useDeleteCommentMutation()
 const { sync: syncMentions } = useMentionMemberSync()
 
-// State
 // Per-comment edit state - never block the whole thread with one flag.
 const editingId = ref<string | null>(null)
 const savingId = ref<string | null>(null)
@@ -60,7 +53,6 @@ interface CommentTimelineItem {
     canDelete: boolean
 }
 
-// Computed
 const items = computed<CommentTimelineItem[]>(() =>
     props.comments.map(item => ({
         value: item.id,
@@ -75,7 +67,6 @@ const items = computed<CommentTimelineItem[]>(() =>
     })),
 )
 
-// Functions
 function commentActions(item: CommentTimelineItem): {
     label: string
     icon: string

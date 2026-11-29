@@ -41,10 +41,6 @@ export interface MembersResponse {
     members: Member[]
 }
 
-/**
- * Project a user list row onto the member shape, deriving initials when the
- * user payload did not include them.
- */
 export function memberFromUser(user: { id: string; name?: string; initials?: string }): Member {
     const name = user.name ?? ''
     return { id: user.id, name, initials: user.initials || initialsFromName(name) }

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * New-report composer - anchored to the pending pin (UPopover reference + virtual
- * element), with an inline screenshot attach and a rich-text body (UEditor).
- */
+/** New-report composer: anchored to the pending pin, with inline screenshot attach and a rich-text body. */
 import { computed, inject, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { Editor as TipTapEditor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -38,7 +35,6 @@ const store = useStore<WidgetStore>()
 const tour = inject<WalkthroughControls | null>('walkthrough', null)
 const toast = useToast()
 
-// State
 const body = ref('')
 const submitting = ref(false)
 const priority = ref<Priority>('normal')
@@ -106,7 +102,6 @@ const customHandlers = {
     }
 } satisfies EditorCustomHandlers
 
-// Computed
 const suggestionItems = computed<EditorSuggestionMenuItem[][]>(() => {
     const inserts: EditorSuggestionMenuItem[] = [...insertsSuggestionItems]
     // The /-menu screenshot actions follow the same feature gate as the toolbar button.
@@ -178,7 +173,6 @@ const { reference, side } = usePinAnchor({
     },
 })
 
-// Watchers
 watch(() => store.report.pending, (pinData) => {
     document.removeEventListener('scroll', _onPendingScroll)
     if (!pinData) return
@@ -210,7 +204,6 @@ watch(() => store.mode, mode => {
     if (mode !== null && isCapturingHighlight.value) stopHighlightCapture()
 })
 
-// Functions
 function stopHighlightCapture() {
     restoreReselect()
     isCapturingHighlight.value = false
@@ -412,7 +405,6 @@ function onHighlightKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-    <!-- Pending pin dot -->
     <div
         v-if="store.report.pending"
         class="fixed pointer-events-none rounded-full bg-primary ring-2 ring-white/30 z-5"
@@ -490,7 +482,6 @@ function onHighlightKeydown(event: KeyboardEvent) {
                             </div>
                         </template>
 
-                        <!-- Members -->
                         <MemberPopover
                             v-if="canConfigure"
                             v-model:member-ids="selectedMemberIds"
@@ -499,10 +490,8 @@ function onHighlightKeydown(event: KeyboardEvent) {
                             size="sm"
                         />
 
-                        <!-- Priority -->
                         <PriorityPopover v-if="canConfigure" v-model="priority" v-model:open="isPriorityOpen" />
 
-                        <!-- Due -->
                         <DuePopover
                             v-if="canConfigure"
                             v-model:due-at="selectedDueAt"

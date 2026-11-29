@@ -4,11 +4,9 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 /**
- * Member control in the annotation/video create flows. Both flows share the same
- * Body composer, so the coverage is grouped: the real annotation/video Body are
- * mounted directly for their emit/dismissible behavior, and the orchestrators are
- * driven with stubbed step children + capture classes to prove the assignment runs
- * through the real `useAssignCreatedReportMembers` after the report is saved.
+ * Both flows share the Body composer: the real one is mounted for its emit/dismissible behaviour,
+ * and the orchestrators run with stubbed steps to prove the assignment goes through
+ * `useAssignCreatedReportMembers` after the save.
  */
 const { toastAdd, captureState } = vi.hoisted(() => ({
     toastAdd: vi.fn(),
@@ -154,8 +152,6 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-// Body composers.
-
 function mountBody(component: Component, user: unknown) {
     const store = { auth: { user, callback: null, authView: 'login' } }
     const wrapper = mount(component, { global: { provide: { store } } })
@@ -212,8 +208,6 @@ describe.each([
         expect(modalDismissible(wrapper)).toBe(true)
     })
 })
-
-// Orchestrators.
 
 function makeFlowStore(user: unknown = memberUser) {
     return reactive({

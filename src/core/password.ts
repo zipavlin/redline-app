@@ -1,7 +1,3 @@
-/**
- * Generate a random password using Web Crypto (crypto.getRandomValues).
- * Used by the dashboard's user-management forms (create + edit).
- */
 const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*'
 
 export function generatePassword(length = 16): string {
@@ -23,11 +19,7 @@ export interface PasswordStrength {
 const STRENGTH_LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong']
 const STRENGTH_COLORS: PasswordStrength['color'][] = ['error', 'error', 'warning', 'success', 'success']
 
-/**
- * Score a password by length (2 pts ≥ 12 chars, 1 pt ≥ 8) plus character-class
- * variety (2 pts for 3+ classes, 1 pt for 2), clamped to 1–4 for any non-empty
- * input. Pure and advisory only - the backend enforces its own rules.
- */
+/** Score a password by length and character-class variety; advisory only - the backend enforces its own rules. */
 export function passwordStrength(password: string): PasswordStrength {
     if (!password) return { score: 0, label: '', color: 'error' }
     const lengthScore = password.length >= 12 ? 2 : password.length >= 8 ? 1 : 0

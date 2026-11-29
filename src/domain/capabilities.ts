@@ -1,7 +1,5 @@
 /**
- * Role-to-capability rows - the frontend mirror of the backend abilities map.
- *
- * Every control on the widget and dashboard reads these rows; a role string is
+ * Role-to-capability rows, mirroring the backend abilities map. Role strings are
  * compared only inside the domain tables (`role.ts`, `status.ts`, this file).
  */
 import type { Role } from '@/domain/role'

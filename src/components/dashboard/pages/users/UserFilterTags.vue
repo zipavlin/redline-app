@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Removable chips for the active user filters (everything beyond the status
- * tabs + search). Currently just a role chip; a trailing "Clear all" resets
- * every extra filter.
- */
+// Removable chips for the active user filters; "Clear all" resets them.
 import { useStore } from '@/composables/useStore'
 import type { DashboardStore } from '@/store/dashboard'
 import { roleLabel } from '@/domain/role'

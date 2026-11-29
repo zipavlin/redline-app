@@ -25,10 +25,9 @@
     }>()
 
     /**
-     * Close the popover when a default-rendered item is selected, then run the
-     * item's handler(s). UPopover exposes `close` on its #content slot (Reka's
-     * PopoverRoot slot prop); calling it also emits `update:open=false`, so
-     * parents tracking open state (e.g. Report.vue's isMenuOpen) stay in sync.
+     * Close the popover, then run the item's handler(s). UPopover exposes `close` on
+     * its #content slot (Reka's PopoverRoot slot prop); calling it also emits
+     * `update:open=false`, so parents tracking open state stay in sync.
      * Slot-rendered items (#item / per-item named slots) keep their own click
      * handling and are deliberately NOT auto-closed.
      */
@@ -46,10 +45,9 @@
     // Scoped-slot props are an OBJECT, not the item directly.
     defineSlots<{
         default: () => any
-        // generic per-item slot: <template #item="{ item }">
         item?: (props: { item: PopoverMenuItem }) => any
         trigger?: () => any
-        // dynamic per-item named slots: <template #[someName]="{ item }">
+        // dynamic per-item named slots
         [name: string]: ((props: { item: PopoverMenuItem }) => any) | undefined
     }>()
 </script>
@@ -97,13 +95,10 @@
         <template #content="{ close }">
             <div class="flex flex-col gap-1 p-1">
                 <template v-for="item in items" :key="item.label ?? item.icon">
-                    <!-- 1. Per-item named slot, if this item requests one and the parent provided it -->
                     <slot v-if="item.slot && $slots[item.slot]" :name="item.slot" :item="item" />
 
-                    <!-- 2. Generic `item` slot, if the parent provided it -->
                     <slot v-else-if="$slots.item" name="item" :item="item" />
 
-                    <!-- 3. Default rendering - close the popover on select, then run the handler(s) -->
                     <UButton
                         v-else
                         size="sm"

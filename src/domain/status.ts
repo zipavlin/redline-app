@@ -1,9 +1,4 @@
-/**
- * Status presentation metadata - shared by widget + dashboard.
- * `color` maps a status to a Nuxt UI color (UBadge/UButton etc.);
- * `bar`/`dot` are Tailwind bg utilities for the Distribution bar and legend dots.
- * Order matches the report lifecycle.
- */
+/** Order is the report lifecycle (new -> done); transitions live in canTransitionStatus(). */
 import type { Role } from '@/domain/role'
 
 export const STATUSES = ['new', 'noticed', 'progress', 'resolved', 'done'] as const
@@ -133,10 +128,8 @@ export function statusActionIconFor(from: Status, to: Status): string {
 }
 
 /**
- * Statuses the user may transition to from `currentStatus`, mirroring
- * Report::allowedStatusTargets() on the backend. Developers can target
- * noticed/progress/resolved; reporters/owners can target progress/done.
- * Each is further filtered by the lifecycle chain (canTransitionStatus).
+ * Mirrors backend `Report::allowedStatusTargets()`: developers/admins may reach
+ * noticed/progress/resolved, reporters/owners progress/done, guests nothing.
  */
 export function allowedStatusTargets(currentStatus: string, role: Role): string[] {
     const candidates: readonly string[] = {

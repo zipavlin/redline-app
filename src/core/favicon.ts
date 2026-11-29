@@ -1,23 +1,8 @@
-/**
- * Custom dashboard favicon.
- *
- * Discovers the host app's favicon (the best <link rel="icon"> from the host root
- * page, else /favicon.ico), decorates it with Redline brand elements (the red
- * squiggle + corner dot from components/shared/ui/Logo.vue) on a 32×32 offscreen
- * canvas, caches the resulting PNG data URL in localStorage (indefinitely - no
- * TTL), and applies it via a <link rel="icon"> in the page head.
- *
- * Lives in core/ (browser I/O). Every path fails silently: nothing is ever thrown
- * to the caller and nothing is logged. If decoration fails (CORS/tainted canvas,
- * no canvas support, image load failure), the ORIGINAL host icon URL is linked
- * undecorated; if no host icon can be discovered at all, the page is left
- * untouched.
- */
+// Custom dashboard favicon: decorates the host icon with Redline brand elements, caches the PNG and links it.
 const CACHE_KEY = 'redline_favicon'
 const RED = '#EF4444'
 const CANVAS = 32
 
-// Host icon frame: top-left (4,4), 24×24, 3px corner radius
 const IMAGE = { x: 4, y: 4, size: 24, radius: 3 }
 
 /** Host icon source: absolute URL + whether it is cross-origin to the dashboard. */
@@ -26,10 +11,6 @@ interface HostIcon {
     crossOrigin: boolean
 }
 
-/**
- * Public entry - fire-and-forget. Runs the cached-check → discovery → decoration
- * → cache → apply a chain without blocking the caller or ever throwing.
- */
 export function applyDashboardFavicon(): void {
     void run()
 }
@@ -58,7 +39,6 @@ async function run(): Promise<void> {
 }
 
 // localStorage (guarded: private-mode Safari throws)
-
 function readCache(): string | null {
     try {
         const value = localStorage.getItem(CACHE_KEY)
@@ -76,8 +56,6 @@ function writeCache(value: string): void {
     }
 }
 
-// Discovery
-
 async function discoverHostIcon(): Promise<HostIcon | null> {
     /**
      * Root page first: Laravel ships a default /favicon.ico (the Laravel logo)
@@ -92,7 +70,6 @@ async function discoverHostIcon(): Promise<HostIcon | null> {
     return null
 }
 
-/** Probes /favicon.ico: HEAD first, GET fallback if HEAD fails. */
 async function probeFaviconIco(): Promise<string | null> {
     const url = new URL('/favicon.ico', document.baseURI).href
     if (await looksLikeImage(url, { method: 'HEAD' })) return url
@@ -119,7 +96,6 @@ interface IconCandidate {
     isIcon: boolean   // plain rel~="icon" (not apple-touch-icon)
 }
 
-/** Fetches the host root page and picks the best <link rel="icon"> candidate. */
 async function pickFromRootPage(): Promise<string | null> {
     const url = new URL('/', document.baseURI).href
     let html: string
@@ -195,8 +171,6 @@ function isCrossOrigin(url: string): boolean {
     }
 }
 
-// Decoration
-
 function loadImage(url: string, withCrossOrigin: boolean): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const img = new Image()
@@ -208,10 +182,7 @@ function loadImage(url: string, withCrossOrigin: boolean): Promise<HTMLImageElem
     })
 }
 
-/**
- * Decoration failures (no 2d context, image load failure, tainted canvas making
- * toDataURL throw) return null so the caller falls back to the raw host URL.
- */
+/** Decoration failures return null so the caller falls back to the raw host URL. */
 async function decorateIcon(source: HostIcon): Promise<string | null> {
     const canvas = document.createElement('canvas')
     canvas.width = CANVAS
@@ -274,8 +245,7 @@ function draw(ctx: CanvasRenderingContext2D, img: HTMLImageElement): void {
 }
 
 /**
- * Traces a rounded rect path. Uses ctx.roundRect when available (newer browsers),
- * otherwise falls back to arcTo segments.
+ * Traces a rounded rect path, falling back to arcTo where ctx.roundRect is missing.
  */
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
     ctx.beginPath()
@@ -292,11 +262,8 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
 }
 
 /**
- * Draws the Redline brand squiggle, mirroring components/shared/ui/Logo.vue: a
- * two-bump cubic wave. Normalized logo geometry (viewBox 52×53): the wave runs
- * x∈[3.742,48.742] (45 units) around a y=48 baseline with ±4 amplitude; each of
- * the four cubic segments spans 11.25 x-units with control points offset +3.75 x
- * and ∓4 y. Scaled here to `width` centered on (cx, baseY).
+ * Draws the Redline brand squiggle (two-bump cubic wave) `width` wide, centered
+ * on (cx, baseY), mirroring components/shared/ui/Logo.vue.
  */
 function squiggle(ctx: CanvasRenderingContext2D, cx: number, baseY: number, width: number): void {
     const scale = width / 45
@@ -313,8 +280,6 @@ function squiggle(ctx: CanvasRenderingContext2D, cx: number, baseY: number, widt
     ctx.bezierCurveTo(x0 + 3 * seg + cp, baseY + amp, x0 + 4 * seg - cp, baseY + amp, x0 + 4 * seg, baseY)
     ctx.stroke()
 }
-
-// Applying the link
 
 function applyLink(href: string): void {
     const head = document.head

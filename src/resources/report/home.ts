@@ -1,10 +1,4 @@
-/**
- * Pure helpers for the Home dashboard (landing page).
- *
- * Layering: resources/ may import core/, domain/, composables/ and sibling
- * resources/ modules only (see .dependency-cruiser.cjs) - this file has no
- * DOM or API I/O, so it's unit-testable without mocks.
- */
+/** Pure helpers for the Home dashboard (landing page). */
 import { STATUSES, STATUS_META, type Status } from '@/domain/status'
 import type { Author, Contributor } from '@/resources/user/model'
 
@@ -31,11 +25,6 @@ const STROKE_BY_BAR: Record<string, string> = {
     'bg-success/50': 'stroke-success/50',
 }
 
-/**
- * Map a `status => count` aggregate response ({ new: 3, ... }) to donut
- * segments. Zero-count statuses are omitted (the donut hides them); order
- * follows the report lifecycle (STATUSES).
- */
 export function statusSegments(statusCounts: Record<string, number>): DonutSegment[] {
     return STATUSES
         .filter((status) => (statusCounts[status] ?? 0) > 0)
@@ -52,12 +41,7 @@ export function statusSegments(statusCounts: Record<string, number>): DonutSegme
         })
 }
 
-/**
- * Join an `author:count` aggregate map ({ "<uuid>": count }) with the
- * author:unique list, and take the top-N by report count. Output uses the
- * existing Contributor shape. Authors with no counted reports are dropped;
- * ties keep author-list order (stable sort).
- */
+/** Join the author:count map with the author:unique list, top-N by count; ties keep author-list order. */
 export function topAuthors(countMap: Record<string, number>, authorList: Author[], n: number): Contributor[] {
     return authorList
         .map((author) => ({

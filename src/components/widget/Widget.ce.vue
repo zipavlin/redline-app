@@ -1,20 +1,5 @@
 <script setup lang="ts">
-/**
- * Widget root - the Vue Custom Element rendered into the `<redline-widget>` shadow root.
- *
- * Responsibilities:
- *  - Read transport/placement config from element attributes/props, build the API
- *    namespace + context, and provide `redline` + `store` at the app level (so the
- *    Pinia store's inject('redline') and shared components' useStore() resolve).
- *  - Fetch the public `GET /redline/api/bootstrap` at mount and fold it onto the
- *    runtime config (features/auth/mail/csrf). The whole tree is gated on
- *    `ready`, so the widget fails closed (renders nothing) until bootstrap resolves.
- *  - Create the in-shadow portal target for Nuxt UI overlays and wrap the tree in
- *    <UApp :portal>, so modals/popovers/tooltips/drawers/toasts render *styled*
- *    inside the shadow root.
- *  - Drive the in-shadow wrapper's `.dark` class from the widget's own theme setting,
- *    keeping dark mode scoped to the shadow root without touching the host <html>.
- */
+/** Widget root: builds the API context from element attributes and gates the tree on bootstrap. */
 import { computed, getCurrentInstance, markRaw, nextTick, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue'
 
 import { ApiClient } from '@/core/api/client'
@@ -44,8 +29,6 @@ import WalkthroughPrompt from '@/components/widget/walkthrough/WalkthroughPrompt
 import { defineShortcuts } from '@nuxt/ui/composables/defineShortcuts'
 import { useToast } from '@nuxt/ui/composables/useToast'
 
-// State
-// Config (element attributes / DOM properties)
 /**
  * Only transport/placement config arrives via attributes; capability flags
  * (features, auth provider settings, mail status) come from bootstrap.
@@ -63,7 +46,6 @@ const props = withDefaults(defineProps<{
     csrf: 'redline_csrf',
 })
 
-// Build the Redline context + store, provide at app level
 const app = getCurrentInstance()!.appContext.app
 
 const baseUrl = props.api ?? location.origin + '/redline/api'
@@ -112,12 +94,7 @@ const toast = useToast()
 /** Walkthrough state, provided like `modeManager` below so the toolbar and menu drive one instance. */
 provide('walkthrough', useWalkthrough())
 
-// Bootstrap: fetch capability flags, then render
-/**
- * The tree is gated on `ready` so the widget renders only after bootstrap
- * resolves (or fails closed to its defaults). fetchBootstrap never throws, and
- * the CSRF transport is pointed at the real cookie name once known.
- */
+/** The tree renders only after bootstrap resolves; fetchBootstrap never throws, so failure falls closed to its defaults. */
 const ready = ref(false)
 void fetchBootstrap(client).then(bootstrap => {
     if (bootstrap) {
@@ -140,7 +117,6 @@ void fetchBootstrap(client).then(bootstrap => {
     ready.value = true
 })
 
-// Shadow-root portal target for Nuxt UI overlays
 /**
  * Created imperatively (not a template ref) so it is a real element from the very
  * first render - UApp/Toaster resolve their teleport target immediately instead of
@@ -160,14 +136,9 @@ const { activatePin, activateAnnotation, activateVideo, exitCurrentMode, ensureA
         return { overlay: o.overlayEl, highlight: o.highlightEl, touchConfirm: o.touchConfirmEl ?? null }
     })
 
-/**
- * Expose the mode controls to descendants (toolbar) so they don't need the
- * overlay resolver themselves.
- */
+/** Expose the mode controls to descendants (toolbar) so they don't need the overlay resolver themselves. */
 provide('modeManager', { activatePin, activateAnnotation, activateVideo, exitCurrentMode })
 
-// Computed
-// Color mode: drive the in-shadow wrapper's `.dark` class from our own theme
 /**
  * The widget owns its theme (the `theme` attribute → store.settings.theme) and keeps
  * it scoped to the shadow root. Nuxt UI's color-mode plugin (which toggles `.dark` on
@@ -186,7 +157,6 @@ const toasterPosition = computed(() => {
         'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 })
 
-// Watchers
 /**
  * The tree is gated on `ready`, so the portal element can only be appended once the
  * root div has actually rendered (rootRef is undefined before that).
@@ -202,7 +172,6 @@ watch(() => store.report.pending, (pending: unknown) => {
     else resumePinHighlight()
 })
 
-// Functions
 function parseBool(value: boolean | string | undefined): boolean {
     return value === true || value === '' || value === 'true'
 }
@@ -254,7 +223,6 @@ onMounted(() => {
     window.addEventListener('resize', _onResize)
     document.addEventListener('mouseup', _onHighlightIntentMouseUp)
 
-    // Keyboard shortcuts (Alt+C pin, Alt+V video, Alt+S annotation, Alt+H highlight intent, Escape exits).
     defineShortcuts({
         alt_c: () => { store.mode === 'pin' ? exitCurrentMode() : activatePin() },
         alt_v: () => { store.mode === 'video' ? exitCurrentMode() : activateVideo() },

@@ -1,22 +1,17 @@
 <script setup lang="ts">
 /**
- * Compact priority control for the widget create flows. A footer-styled popover
- * trigger showing the current priority; picking an option updates the model and
- * closes only this popover, never the surrounding reporting modal.
- * Presentational: the parent owns the value and threads it into the payload.
+ * Footer-styled priority popover for the widget create flows: picking closes only this
+ * popover, never the surrounding modal. The parent owns the value.
  */
 import { computed } from 'vue'
 import { PRIORITIES, priorityColor, priorityLabel, type Priority } from '@/domain/priority'
 
 const model = defineModel<Priority>({ default: 'normal' })
 
-// State
 const popoverOpen = defineModel<boolean>('open', { default: false })
 
-// Computed
 const triggerColor = computed(() => priorityColor(model.value))
 
-// Functions
 function select(priority: Priority) {
     popoverOpen.value = false
     if (priority === model.value) return

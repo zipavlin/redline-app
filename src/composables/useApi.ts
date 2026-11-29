@@ -1,8 +1,4 @@
-/**
- * Access the injected Redline context (API namespace + config).
- * Both bootstraps `app.provide('redline', instance)` where the instance exposes
- * `api` (the typed namespace from makeApi) and `config`.
- */
+/** Access the injected Redline context (API namespace + config). */
 import { inject } from 'vue'
 import type { Api } from '@/resources/api'
 

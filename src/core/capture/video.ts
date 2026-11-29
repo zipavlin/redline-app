@@ -1,17 +1,6 @@
 import { getFormattedSeconds } from '@/core/datetime'
 
-/**
- * VideoCapture - screen recording up to 120 seconds.
- *
- * Usage:
- *   const vc = new VideoCapture()
- *   vc.onTick  = (seconds, formattedTime) => ...   // called every second
- *   vc.onReady = (blob) => ...                     // called when recording stops
- *   await vc.start()
- *   vc.stop()         // stop and fire onReady
- *   vc.cancel()       // stop without firing onReady
- *   vc.retake()       // reset, allows another start()
- */
+/** Screen recording capped at 120 seconds. */
 export class VideoCapture {
     #mediaRecorder: MediaRecorder | null       = null
     #chunks: Blob[]                            = []
@@ -19,9 +8,9 @@ export class VideoCapture {
     #timerId: ReturnType<typeof setInterval> | null = null
     #mimeType                                 = 'video/webm'
 
-    onTick:  ((seconds: number, formattedTime: string) => void) | null = null  // (seconds, formattedTime) => void
-    onWarn:  ((secondsRemaining: number) => void) | null               = null  // (secondsRemaining) => void - fires at 15s remaining
-    onReady: ((blob: Blob) => void) | null                             = null  // (blob) => void
+    onTick:  ((seconds: number, formattedTime: string) => void) | null = null
+    onWarn:  ((secondsRemaining: number) => void) | null               = null  // fires at 15s remaining
+    onReady: ((blob: Blob) => void) | null                             = null
 
     get isRecording(): boolean {
         return this.#mediaRecorder?.state === 'recording'
@@ -46,7 +35,6 @@ export class VideoCapture {
             throw Object.assign(err as Error, { code: (err as Error).name === 'NotAllowedError' ? 'DENIED' : 'FAILED' })
         }
 
-        // Pick best supported MIME type
         const candidateMimeTypes = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4']
         this.#mimeType = candidateMimeTypes.find(mime => MediaRecorder.isTypeSupported(mime)) || ''
 
@@ -94,7 +82,6 @@ export class VideoCapture {
         return this.#mediaRecorder?.state === 'paused'
     }
 
-    // Private
     #startTimer(): void {
         this.#timerId = setInterval(() => {
             this.#seconds++

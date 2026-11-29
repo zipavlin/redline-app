@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Removable chips for the active advanced report filters (everything beyond the
- * status tabs + search). Each chip's ✕ clears just that field on the shared
- * filter store; a trailing "Clear all" resets them together.
- */
+// Removable chips for the active advanced filters; each ✕ clears one field, "Clear all" resets them together.
 import { computed } from 'vue'
 import { useStore } from '@/composables/useStore'
 import type { DashboardStore, ReportDueFilter } from '@/store/dashboard'
@@ -24,7 +20,6 @@ const DUE_FILTER_LABELS: Record<Exclude<ReportDueFilter, 'any'>, string> = {
     none: 'No due date',
 }
 
-// Computed
 const authorName = computed(() => props.authors.find(a => a.id === store.report.filter.userId)?.name ?? 'Unknown')
 
 const memberName = (id: string) => props.members.find(member => member.id === id)?.name ?? 'Unknown'
@@ -135,7 +130,6 @@ const tags = computed<Tag[]>(() => {
     return t
 })
 
-// Functions
 function fmtDate(iso: string | null): string {
     if (!iso) return ''
     const d = new Date(iso + 'T00:00:00')

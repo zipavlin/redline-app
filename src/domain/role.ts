@@ -1,4 +1,3 @@
-// Role
 export const ROLES = ['guest', 'reporter', 'developer', 'admin'] as const
 export type Role = (typeof ROLES)[number]
 

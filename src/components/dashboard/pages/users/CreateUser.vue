@@ -15,7 +15,6 @@ const createUser = useCreateUserMutation()
 
 const mailConfigured = computed(() => Boolean((config as { mailConfigured?: boolean })?.mailConfigured))
 
-// Form state
 const name = ref('')
 const email = ref('')
 const role = ref('reporter')
@@ -49,7 +48,6 @@ watch(() => props.open, (open) => {
     error.value = ''
 })
 
-// Submit
 async function submit() {
     if (createUser.isPending.value) return
     error.value = ''

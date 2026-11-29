@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Comment composer built on Nuxt UI ChatPrompt with the shared rich-text Editor.
- * Presentational: owns the draft (`v-model`) and emits `submit(body)`; the
- * parent runs the mutation and clears the model on success.
- */
+/** Comment composer: owns the draft, emits `submit(body)`; the parent runs the mutation. */
 import { computed } from 'vue'
 import { isHtmlEmpty } from '@/core/text'
 import Editor from '@/components/shared/ui/Editor.vue'

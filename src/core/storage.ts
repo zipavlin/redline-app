@@ -1,11 +1,7 @@
 /**
- * Identity + preference storage facade. Browser I/O (localStorage / sessionStorage /
- * cookies), so it lives in core/. The exported object keeps the name `identity` - it
- * is the identity/preferences facade; the file name (storage) is the mechanism.
- *
- * The local same-origin session token is HttpOnly (server-set `redline_token` cookie),
- * so JS never reads or writes it. A cloud access token (Bearer auth) may be held in
- * sessionStorage; non-sensitive user data and preferences remain in localStorage.
+ * Identity + preference storage facade (localStorage / sessionStorage / cookies).
+ * The session token is an HttpOnly cookie, so JS never reads or writes it; a cloud
+ * access token may be held in sessionStorage.
  */
 import { roleFlags } from '@/domain/role'
 import type { Role } from '@/domain/role'
@@ -54,7 +50,6 @@ const cookie = {
 }
 
 export const identity = {
-    // Auth / identity
     getUser(): StoredUser | null {
         const id    = ls.get(KEY.id) || null
         const name  = ls.get(KEY.name) || ''
@@ -97,7 +92,6 @@ export const identity = {
         return !!(ls.get(KEY.name) && ls.get(KEY.email))
     },
 
-    // Session verification cache
     isTokenVerified(): boolean {
         return session.get(SESSION_KEY.verifiedToken) === '1'
     },
@@ -110,7 +104,6 @@ export const identity = {
         session.remove(SESSION_KEY.verifiedToken)
     },
 
-    // Presentation preferences
     getTheme(): string | null {
         return ls.get(KEY.theme) || null
     },

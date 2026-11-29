@@ -17,19 +17,12 @@ import { roleColor, roleLabel } from '@/domain/role'
 
 const store = useStore<DashboardStore>()
 
-// State
 const createOpen = ref(false)
-/**
- * Local input value - committed to the store only on Enter or send-button so
- * the query doesn't refetch on every keystroke.
- */
+/** Local input value; committed to the store only on Enter or send, so the query doesn't refetch per keystroke. */
 const searchInput = ref(store.users.filter.search)
 
 const { data: listData, isFetching } = useUserList(() => store.userListParams())
-/**
- * Tab counts honour search + role but NOT status, so the counts don't jump as
- * the admin switches tabs.
- */
+/** Tab counts honour search and role but not status, so the counts don't jump as tabs switch. */
 const { data: tabCounts } = useUserTabCounts(() => {
     const parts: ListParams[] = []
     if (store.users.filter.search) parts.push(filterParams('search', store.users.filter.search, 'like'))
@@ -37,7 +30,6 @@ const { data: tabCounts } = useUserTabCounts(() => {
     return mergeParams(...parts)
 })
 
-// Computed
 const rows = computed<UserRow[]>(() => listData.value?.data ?? [])
 const counts = computed(() => tabCounts.value ?? { all: 0, active: 0, pending: 0 })
 const total = computed(() => listData.value?.meta.total ?? 0)
@@ -69,7 +61,6 @@ const selectedRole = computed({
 
 const hasAdvancedFilters = computed(() => !!store.users.filter.role)
 
-// Functions
 function submitSearch() {
     store.users.filter.search = searchInput.value
 }
@@ -86,11 +77,7 @@ const statusLabel = (status: string): string => {
     return status
 }
 
-// Shared table behavior (selection, keyboard nav, sort, column visibility).
-/**
- * Filters, aggregates, and column definitions stay local; the shared mechanics
- * live in useDashboardTable.
- */
+// Filters and columns stay local; selection, sort and keyboard nav live in useDashboardTable.
 const toggleableColumns = [
     { id: 'status', label: 'Status' },
     { id: 'name', label: 'Full name' },
@@ -124,7 +111,6 @@ const {
     toggleableColumns,
 })
 
-// Columns
 // Everything renders through cell/header callbacks rather than #<column>-cell slots.
 const columns: TableColumn<UserRow>[] = [
     {

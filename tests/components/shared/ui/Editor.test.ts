@@ -17,10 +17,8 @@ const { capturedEditorProps, mentionMenuProps, suggestionMenuProps, capturedExte
 }))
 
 /**
- * The auto-imported Nuxt UI editor components resolve to their real SFCs (unplugin),
- * so they are module-mocked instead of name-stubbed. The glue under test is the
- * shared Editor.vue itself: UEditor only needs to capture the :editor-props object
- * (no real TipTap mount), and the suggestion menu / toolbar stubs keep the render tree minimal.
+ * UEditor is module-mocked to capture the :editor-props object (no real TipTap mount); the
+ * glue under test is the shared Editor.vue itself.
  */
 vi.mock('@nuxt/ui/components/Editor.vue', () => ({
     default: {
@@ -97,10 +95,7 @@ interface EditorUser {
     role: string
 }
 
-/**
- * The real Editor now resolves the store + mention-search api, so every mount
- * provides both (the api returns no users - the menu is never opened here).
- */
+/** Editor resolves the store and mention-search api, so every mount provides both. */
 function mountEditor(options: { props?: Record<string, unknown>; user?: EditorUser | null; users?: EditorUser[] } = {}) {
     return mount(Editor, {
         props: options.props,

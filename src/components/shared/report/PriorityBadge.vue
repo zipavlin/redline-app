@@ -1,12 +1,8 @@
 <script setup lang="ts">
 /**
- * Report priority tag - the single priority display/edit control.
- *
- * Always renders a badge (including `normal`) so priority is visible to
- * everybody; when `editable` the badge doubles as a popover trigger offering
- * the four priorities. The callsite decides who may change priority (developer/
- * admin or the report author) - this component carries no role or lifecycle
- * logic.
+ * Report priority badge, doubling as the popover trigger when `editable` (including
+ * `normal`, so priority stays visible). The callsite decides who may change it; this
+ * component carries no role or lifecycle logic.
  */
 import { computed } from 'vue'
 import {PRIORITIES, priorityColor, priorityLabel, type Priority, priorityIcon} from '@/domain/priority'
@@ -24,10 +20,8 @@ const emit = defineEmits<{
     change: [priority: string]
 }>()
 
-// State
 const popoverOpen = defineModel<boolean>('open', { default: false })
 
-// Computed
 const current = computed<Priority | null>(() =>
     props.priority && (PRIORITIES as readonly string[]).includes(props.priority)
         ? props.priority as Priority
@@ -37,7 +31,6 @@ const badgeColor = computed(() => (current.value ? priorityColor(current.value) 
 const badgeLabel = computed(() => (current.value ? priorityLabel(current.value) : props.priority ?? ''))
 const badgeIcon = computed(() => (current.value ? priorityIcon(current.value) : null))
 
-// Functions
 function select(priority: Priority) {
     popoverOpen.value = false
     if (priority === props.priority) return

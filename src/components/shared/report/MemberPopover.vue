@@ -1,20 +1,9 @@
 <script setup lang="ts">
 /**
- * Report members control, in two modes:
- *
- * - Committed (`reportId` given): a server-backed overlapping avatar-stack trigger
- *   opening the Trello-style MembersPicker. Add/remove go through the optimistic
- *   member mutations, which patch the Pinia store (source of truth) so the stack
- *   updates without an emit.
- * - Draft (no `reportId`): the same trigger/picker for a not-yet-saved report. Nothing
- *   is persisted - the parent owns the selection via `v-model:memberIds` and assigns it
- *   after the create call succeeds.
- *
- * Draft hosts gate rendering on the role's update reach (a guest never sees the
- * control); the component does not gate itself in draft mode.
- *
- * Candidate users come from GET /user, fetched lazily once the picker first opens, and
- * degrade to the current user on 403/empty so "Assign to me" stays available.
+ * Report members control: committed (`reportId`) writes through the optimistic member
+ * mutations that patch the store, draft keeps the selection in `v-model:memberIds` for
+ * the create call. Candidates load lazily and fall back to the current user so "Assign
+ * to me" stays available.
  */
 import { computed } from 'vue'
 import { useStore, type SharedStore } from '@/composables/useStore'
@@ -60,7 +49,6 @@ const { data: candidatesData } = useMemberCandidates({
     enabled: () => editable.value && open.value,
 })
 
-// Computed
 const selfMember = computed<Member | null>(() => {
     const user = store.auth.user
     return user ? memberFromUser({ id: user.id, name: user.name }) : null
@@ -68,9 +56,8 @@ const selfMember = computed<Member | null>(() => {
 const avatarSize = computed<string>(() => props.size === 'sm' ? 'xs' : '2xs')
 
 /**
- * The candidate query is lazy and 403s for non-admins; when it has no rows fall
- * back to the current user so "Assign to me" stays available without a
- * special-cased button.
+ * The candidate query 403s for non-admins; with no rows, fall back to the current user
+ * so "Assign to me" stays available without a special-cased button.
  */
 const candidatePool = computed<Member[]>(() => {
     const rows = candidatesData.value?.data
@@ -78,10 +65,7 @@ const candidatePool = computed<Member[]>(() => {
     return selfMember.value ? [selfMember.value] : []
 })
 
-/**
- * Draft members resolve from the same pool so an id picked before the candidate
- * query returns (self, typically) still renders instead of vanishing.
- */
+/** Draft members resolve from the same pool so an id picked before the query returns (self, typically) still renders. */
 const displayedMembers = computed<Member[]>(() => {
     if (isCommitted.value) return props.members ?? []
     const pool = new Map<string, Member>()
@@ -108,7 +92,6 @@ const contentPosition = computed<PopoverPosition>(() =>
         : { side: 'bottom', align: 'end' },
 )
 
-// Functions
 function addMember(member: Member): void {
     if (!editable.value || pending.value) return
     if (isCommitted.value) void addServerMember(member)

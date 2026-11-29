@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /**
- * A horizontal category-distribution bar with an optional legend - styled after
- * nuxtcharts' category distribution. Replaces the old SegmentBar.
- *
- * `segments[].color` is a Tailwind background utility (e.g. `bg-error`), so it
- * works for both the bar fill and the legend dot. Zero-count segments are hidden.
+ * Horizontal category-distribution bar with an optional legend. `segments[].color`
+ * is a Tailwind bg utility used for both the bar fill and the legend dot; zero-count
+ * segments are hidden.
  */
 import { computed } from 'vue'
 
@@ -50,7 +48,6 @@ function onSelect(key: string | number) {
 
 <template>
     <div class="flex flex-col gap-2">
-        <!-- Stacked bar -->
         <div class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-elevated">
             <UTooltip v-for="seg in visible" :key="seg.key" :text="`${seg.label}: ${seg.count}`">
                 <div
@@ -65,7 +62,6 @@ function onSelect(key: string | number) {
             </UTooltip>
         </div>
 
-        <!-- Legend -->
         <div v-if="legend" class="flex flex-wrap gap-x-3 gap-y-1">
             <button
                 v-for="seg in visible"

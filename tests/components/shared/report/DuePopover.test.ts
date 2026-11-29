@@ -19,10 +19,7 @@ vi.mock('@/core/datetime', async (importOriginal) => {
     return { ...actual, getFormattedDatetime: vi.fn(actual.getFormattedDatetime) }
 })
 
-/**
- * The auto-imported Nuxt UI components resolve to their real SFCs (unplugin), so
- * name-stubs do not apply - they are module-mocked at their package subpaths.
- */
+/** Auto-imported Nuxt UI components cannot be name-stubbed, so each is module-mocked at its subpath. */
 vi.mock('@nuxt/ui/components/Popover.vue', () => ({
     default: {
         name: 'UPopover',
@@ -78,13 +75,8 @@ vi.mock('@nuxt/ui/components/Select.vue', () => ({
 import DuePopover from '@/components/shared/report/DuePopover.vue'
 
 /**
- * Pin the suite to a zone whose offset differs from UTC unambiguously. The test
- * host runs in Europe/Ljubljana (UTC+2 on the frozen 2026-06-15 date), which would
- * let a local/UTC mistake partly cancel out against the machine default; America/
- * New_York is UTC-4 there, so local 16:00 (= 20:00Z) can never be mistaken for the
- * 16:00Z instant a setUTCHours implementation would emit. Node applies a runtime
- * TZ assignment to V8 immediately, and Vitest isolates each test file in its own
- * process, so the change is scoped to this file (restored in afterAll regardless).
+ * America/New_York (UTC-4 on the frozen date) differs from the host's UTC+2, so a local/UTC
+ * mix-up cannot hide; Vitest isolates each file, so the TZ stays scoped here.
  */
 const ORIGINAL_TZ = process.env.TZ
 process.env.TZ = 'America/New_York'
@@ -708,13 +700,9 @@ describe('DuePopover committed mode', () => {
 })
 
 /**
- * The calendar's lower bound is derived from the same committed+usable test that
- * seeds the stage: a fresh stage is floored at today so a new deadline cannot be
- * created in the past, while a committed report that already holds a (possibly
- * overdue) deadline must render and navigate to that stored date, so the bound is
- * dropped. happy-dom does not run the calendar's own disabled-day rendering, so
- * the bound is asserted at the prop boundary rather than by attempting a
- * past-day click.
+ * A fresh stage is floored at today, while a committed (possibly overdue) deadline must render
+ * that stored date, so its bound is dropped. happy-dom runs no day rendering, so the bound is
+ * asserted at the prop.
  */
 describe('DuePopover calendar bounds', () => {
     it('floors a fresh stage at today so a new deadline cannot be created in the past', async () => {

@@ -1,16 +1,7 @@
 /**
- * Resolve the active store provided by the current app root. The widget
- * provides `useWidgetStore()`, the dashboard `useDashboardStore()`; shared
- * components can read the store through this composable without knowing which
- * app they run in.
- *
- * Hybrid typed design: shared components rely on the default `SharedStore`
- * contract (the minimal surface they need - auth + session activation);
- * app-specific components call `useStore<WidgetStore>()` /
- * `useStore<DashboardStore>()` for the concrete store shape.
- *
- * The contract is declared here (client-owned) rather than imported from a
- * store module, so composables/ stays below store/ in the dependency layering.
+ * Resolve the store provided by the current app root, so shared components work in
+ * either app. The contract is declared here (client-owned) to keep `composables/`
+ * below `store/` in the dependency layering.
  */
 import { inject } from 'vue'
 
@@ -31,9 +22,8 @@ export interface SharedStoreAuth {
 
 /**
  * Minimal contract both app stores satisfy. `activateSession` is declared as a
- * method (not an arrow property) so parameter assignability stays bivariant -
- * the concrete stores accept the narrower `AuthUser`. The token is optional:
- * local cookie mode never returns one from auth responses, so it may be absent.
+ * method (not an arrow property) so parameter assignability stays bivariant - the
+ * concrete stores accept the narrower `AuthUser`.
  */
 export interface SharedStore {
     auth: SharedStoreAuth

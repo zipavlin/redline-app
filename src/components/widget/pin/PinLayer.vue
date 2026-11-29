@@ -8,7 +8,6 @@ import type { SelectedReport } from '@/store/widget/selection'
 
 const store = useStore<WidgetStore>()
 
-// Recompute pin page coordinates whenever the viewport changes.
 watch(
     () => ({ w: store.browser.viewport.width, h: store.browser.viewport.height }),
     () => {

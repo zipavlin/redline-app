@@ -1,7 +1,6 @@
 /**
- * Display-name initials - mirrors the backend `User::getInitialsAttribute`
- * accessor (first character of the first two space-separated words, uppercased).
- * Used for optimistic self-entries before the server list arrives.
+ * Display-name initials, mirroring the backend `User::getInitialsAttribute`
+ * accessor (first character of the first two words, uppercased).
  */
 export function initialsFromName(name: string): string {
     return name

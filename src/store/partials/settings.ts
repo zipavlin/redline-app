@@ -1,7 +1,6 @@
 /**
- * Settings slice - presentation preferences persisted to localStorage (config fallback).
- * Shared by both apps; the dashboard only reads `theme` (position/expanded are widget
- * toolbar concepts, harmless when unused).
+ * Settings slice - presentation preferences persisted to localStorage (config fallback);
+ * the dashboard only reads `theme`, the widget-only fields are harmless there.
  */
 import { reactive, watch } from 'vue'
 import { identity } from '@/core/storage'
@@ -14,7 +13,6 @@ export interface Settings {
 }
 
 export function settingsSlice(redline?: Partial<RedlineContext>) {
-    // State
     const cfg = (redline?.config ?? { theme: 'dark', position: 'bottom-right', expanded: false }) as {
         theme?: string
         position?: string
@@ -26,7 +24,6 @@ export function settingsSlice(redline?: Partial<RedlineContext>) {
         expanded: identity.isToolbarExpanded() ?? cfg.expanded ?? false,
     })
 
-    // Watchers
     watch(() => settings.theme, theme => identity.saveTheme(theme))
     watch(() => settings.position, position => identity.savePosition(position))
     watch(() => settings.expanded, expanded => identity.saveToolbarExpanded(expanded))

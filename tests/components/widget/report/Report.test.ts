@@ -49,11 +49,7 @@ vi.mock('@/resources/report/mutations', () => ({
 }))
 vi.mock('@/resources/report/mentions', () => ({ useMentionMemberSync: () => ({ sync: vi.fn() }) }))
 
-/**
- * Auto-imported Nuxt UI components resolve to their real SFCs (unplugin), so they
- * are module-mocked at their package subpaths instead of name-stubbed - same
- * convention as tests/components/widget/create/CreateReport.test.ts.
- */
+/** Auto-imported Nuxt UI components cannot be name-stubbed, so each is module-mocked at its subpath. */
 vi.mock('@nuxt/ui/components/Popover.vue', () => ({
     default: {
         name: 'UPopoverStub',

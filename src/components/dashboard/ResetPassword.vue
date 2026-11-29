@@ -19,10 +19,7 @@ const summary = ref('')
 const passwordFieldError = ref<string | false>(false)
 const done = ref(false)
 
-/**
- * Clear the field-level error as soon as the user types so the field never
- * stays red after a failed attempt.
- */
+// Clear the field error as soon as the user types so the field never stays red after a failed attempt.
 watch(password, () => {
     passwordFieldError.value = false
     summary.value = ''

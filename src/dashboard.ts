@@ -1,26 +1,4 @@
-/**
- * Redline dashboard - entry point.
- *
- * A standalone Vue SPA (Reports + Users) served under /{redline.path}. The
- * dashboard is embedded as a native custom element, `<redline-dashboard>`, whose
- * kebab-case attributes carry the host-provided transport/placement config:
- *
- *   <redline-dashboard
- *     api="..." dashboard="/redline" theme="dark"
- *     csrf="redline_csrf"
- *   ></redline-dashboard>
- *
- * Capability flags (features, auth provider settings, mail status)
- * are fetched at mount from the public `GET /redline/api/bootstrap` and folded
- * onto the runtime config; the SPA boots only after that resolves (the element
- * content stays empty until then - acceptable for an SPA root).
- *
- * `RedlineDashboardElement` reads the attributes and boots a `RedlineDashboard`
- * instance (Vue + Pinia + vue-router + Nuxt UI + TanStack Query) directly onto
- * the element. The dashboard keeps its global stylesheet link and
- * createWebHistory routing - no shadow DOM, no constructor/ready handshake, no
- * explicit window global.
- */
+/** Redline dashboard entry point: a Vue SPA registered as the `<redline-dashboard>` custom element. */
 import '../css/redline-dashboard.css'
 
 import { createApp } from 'vue'
@@ -74,10 +52,7 @@ class RedlineDashboard {
     constructor(config: Partial<DashboardConfig> = {}) {
         const url = config.url ?? location.origin + '/redline/api'
 
-        /**
-         * Same-origin → cookie auth (HttpOnly redline_token + redline_csrf header);
-         * cross-origin/cloud → Bearer token from the identity facade.
-         */
+        /** Same-origin uses cookie auth; cross-origin/cloud uses a Bearer token from the identity facade. */
         const sameOrigin = new URL(url, location.href).origin === location.origin
 
         this.config = {
@@ -106,12 +81,7 @@ class RedlineDashboard {
         this.api = makeApi(this.#client)
     }
 
-    /**
-     * Fetch the public bootstrap payload, fold it onto the runtime config (and
-     * point the CSRF transport at the real cookie name), then boot the SPA.
-     * Bootstrap never throws - it fails closed to the config defaults
-     * (features: [], canRegister: false, mailConfigured: false, ...).
-     */
+    /** Fetch bootstrap, fold it onto the runtime config, then boot the SPA; bootstrap fails closed to the defaults. */
     async init(): Promise<void> {
         const bootstrap = await fetchBootstrap(this.#client)
         if (bootstrap) {
@@ -143,17 +113,11 @@ class RedlineDashboard {
         app.use(VueQueryPlugin, vueQueryOptions())
         app.provide('redline', this)
 
-        /**
-         * Create the store within the app context so its inject('redline') resolves,
-         * then provide it for shared components' useStore() = inject('store').
-         */
+        /** Create the store within the app context so its inject('redline') resolves, then provide it as 'store'. */
         const store = app.runWithContext(() => useDashboardStore())
         app.provide('store', store)
 
-        /**
-         * Set the tab favicon (decorated host icon, cached) while the SPA boots -
-         * fire-and-forget, never blocks or affects mount.
-         */
+        /** Set the tab favicon while the SPA boots - fire-and-forget, never blocks mount. */
         applyDashboardFavicon()
 
         /**
@@ -166,11 +130,9 @@ class RedlineDashboard {
     }
 }
 
-// Custom element wrapper
 /**
- * A deliberately thin bootstrap: read kebab-case attributes, let the
- * RedlineDashboard constructor defaults fill in the missing ones, and mount the
- * SPA directly onto this element (app.mount accepts an Element - no child div).
+ * Thin bootstrap: read kebab-case attributes and mount the SPA directly onto this
+ * element (app.mount accepts an Element - no child div).
  */
 
 class RedlineDashboardElement extends HTMLElement {
@@ -181,26 +143,16 @@ class RedlineDashboardElement extends HTMLElement {
         this._bootstrapped = true
 
         /**
-         * Show the startup loader inside the element immediately - it is removed
-         * right before the SPA mounts (see #bootstrap). The Blade shell may ship
-         * static loader markup with the same id; showDashboardLoader reuses it.
+         * Show the startup loader now, before the SPA mounts. The Blade shell may
+         * ship static loader markup with the same id; showDashboardLoader reuses it.
          */
         showDashboardLoader(this)
 
-        /**
-         * Apply the theme class early so the page doesn't flash light before
-         * Dashboard.vue toggles document.documentElement.classList on mount.
-         */
+        /** Apply the theme early so the page doesn't flash light before Dashboard.vue toggles the class on mount. */
         const theme = this.getAttribute('theme')
         if (theme) document.documentElement.classList.toggle('dark', theme === 'dark')
 
-        /**
-         * Only present attributes are forwarded; absent ones are left unset so
-         * the RedlineDashboard constructor's own defaults apply. Note `el` and
-         * `surface` are NOT attributes - `el` is set to `this` directly because
-         * DashboardConfig.el accepts `string | HTMLElement`, and `surface`
-         * stays 'dashboard'.
-         */
+        /** Only present attributes are forwarded; absent ones fall back to the constructor defaults. `el` and `surface` are not attributes. */
         const has = (name: string) => this.hasAttribute(name)
         const get = (name: string) => this.getAttribute(name) ?? ''
 

@@ -39,10 +39,7 @@ async function mountEditor(props: { initial?: string; loading?: boolean } = {}) 
         props,
         global: { stubs: { Editor: EditorStub, UButton: UButtonStub } },
     })
-    /**
-     * The editor exposes `isEmpty` via template ref only after the child mounts;
-     * flush a tick so the save button's disabled state reflects the initial content.
-     */
+    /** `isEmpty` exists only after the child mounts; a tick lets the save button's state settle. */
     await nextTick()
     return wrapper
 }

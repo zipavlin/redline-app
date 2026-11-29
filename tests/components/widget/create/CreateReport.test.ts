@@ -22,9 +22,8 @@ vi.mock('@nuxt/ui/composables/useToast', () => ({ useToast: () => ({ add: toastA
 vi.mock('@nuxt/ui/runtime/composables/useToast', () => ({ useToast: () => ({ add: toastAdd }) }))
 
 /**
- * The auto-imported Nuxt UI components resolve to their real SFCs (unplugin), so they
- * are module-mocked instead of name-stubbed - the real UPopover/UChatPrompt/UButton
- * are not needed here and would pull in reka-ui presence/teleport behaviour.
+ * UPopover/UChatPrompt/UButton are module-mocked instead of name-stubbed; the real ones would
+ * pull in reka-ui presence/teleport behaviour this test does not need.
  */
 vi.mock('@nuxt/ui/components/Popover.vue', () => ({
     default: {

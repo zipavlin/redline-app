@@ -1,9 +1,7 @@
 <script setup lang="ts">
 /**
- * Atom NodeView for the highlight node: the quoted page text (never editable), a
- * left-border quote look, a reselect button and a hover X that removes the node.
- * The rendered content is explicitly non-selectable so the placeholder never looks
- * browser-selected; the atom itself can still be NodeSelection'd (ring).
+ * Atom NodeView for the highlight node: the quoted page text (non-selectable, never
+ * editable) with a reselect button and a hover X that removes it.
  */
 import { computed } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'

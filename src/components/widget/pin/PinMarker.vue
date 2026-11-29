@@ -20,7 +20,6 @@ const store = useStore<WidgetStore>()
 const toast = useToast()
 const rootEl = ref<HTMLElement>()
 
-// Drag state
 const dragging = ref(false)
 const liveX = ref(0)
 const liveY = ref(0)
@@ -30,10 +29,8 @@ let startMouseY = 0
 let startPageX = 0
 let startPageY = 0
 
-// Computed
 const canDrag = computed(() => !!store.auth.user && store.auth.user.id === props.report.author?.id)
 
-// Functions
 function openReport() {
     store.openReport(props.report, rootEl.value ?? null)
 }

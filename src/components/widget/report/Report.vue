@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * Report panel - an existing report opened anchored to its pin marker.
- *
- * Anchoring uses UPopover's `reference` prop (the pin marker element, or a virtual
- * element built from the pin's page coordinates) plus the "cover-least side" math
- * (kept from the old useFloatingPosition) fed into the popover's `side`.
- */
+/** Report panel: an existing report opened anchored to its pin marker. */
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useStore } from '@/composables/useStore'
 import { usePinAnchor } from '@/composables/usePinAnchor'
@@ -39,7 +33,6 @@ const toast = useToast()
 
 type DetailsPanel = 'system' | 'screenshot' | 'video' | 'pagination' | 'comments' | null
 
-// State
 const detailsPanel = ref<DetailsPanel>(null)
 const isElementBorderActive = ref(false)
 const elementBorderRect = ref<DOMRect | null>(null)
@@ -93,7 +86,6 @@ const { reference, side } = usePinAnchor({
     },
 })
 
-// Computed
 const open = computed({
     get: () => !!store.report.active,
     set: (v: boolean) => { if (!v) close() },
@@ -147,7 +139,6 @@ const optionsItems = computed(() => {
     return items
 })
 
-// Watchers
 /** Same-id refreshes (status change, body save merge) must not wipe the edit draft or box. */
 watch(() => store.report.active?.id, () => {
     isEditing.value = false
@@ -167,7 +158,6 @@ watch(() => store.report.active, (report) => {
     }
 })
 
-// Functions
 /**
  * Reka's default openAutoFocus focuses the first focusable element in the
  * content. Cancel that and put focus on the close button instead.
@@ -277,10 +267,7 @@ function toggleElementBorder() {
 
 function openDetails(panel: DetailsPanel) {
     detailsPanel.value = detailsPanel.value === panel ? null : panel
-    /**
-     * Outside-dismiss is handled by the `dismissible` computed (locked while
-     * editing, menu open, or the comments composer is showing).
-     */
+    /** Outside-dismiss is handled by the `dismissible` computed. */
 }
 
 function close() {
@@ -413,7 +400,6 @@ onUnmounted(clearReplayPaints)
                         @update:open="(membersOpen: boolean) => isMembersOpen = membersOpen"
                     />
 
-                    <!-- edit/delete -->
                     <PopoverMenu
                         v-if="canEdit || canDelete"
                         placement="bottom"
@@ -425,7 +411,6 @@ onUnmounted(clearReplayPaints)
                         :items="optionsItems"
                         @update:open="(menuOpen: boolean) => isMenuOpen = menuOpen"
                     />
-                    <!-- close -->
                     <UButton
                         size="xs"
                         variant="ghost"
@@ -566,7 +551,6 @@ onUnmounted(clearReplayPaints)
         </template>
     </UPopover>
 
-    <!-- Delete confirmation -->
     <UModal
         v-model:open="isDeleteConfirmOpen"
         title="Delete report"

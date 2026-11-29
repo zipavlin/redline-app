@@ -1,8 +1,6 @@
 /**
- * Pin geometry - pure math (no DOM). The DOM-reading orchestrator that resolves a
- * selector and reads scroll/rect dimensions lives in core/pin.ts and delegates here,
- * so all three former copies of this math (utils, core/Report, core/PinCapture) share
- * one tested implementation.
+ * Pin geometry - pure math, no DOM. The DOM-reading orchestrator in core/pin.ts
+ * resolves the selector and dimensions, then delegates here.
  */
 
 export interface PinCoordinates {

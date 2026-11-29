@@ -25,11 +25,9 @@ export class AnnotationCapture {
     #history: SvgElement[]      = []
     #handleGroup: G | null      = null
     #selected: SvgElement | null = null
-    #draggingHandle: DraggingHandle | null = null   // { handle, update(dx,dy) }
-    #handleAnchor: { x: number; y: number } | null = null   // { x, y } – pointer position at handle drag start
-    #typeMap: WeakMap<SVGElement, string> = new WeakMap() // SVGElement → tool type string
-
-    // Public
+    #draggingHandle: DraggingHandle | null = null
+    #handleAnchor: { x: number; y: number } | null = null   // pointer position at handle drag start
+    #typeMap: WeakMap<SVGElement, string> = new WeakMap()
 
     mount(container: HTMLElement): void {
         const w = document.documentElement.scrollWidth
@@ -85,7 +83,6 @@ export class AnnotationCapture {
     get hasSelection(): boolean { return this.#selected !== null }
     get svgNode(): SVGSVGElement | null { return this.#svg?.node ?? null }
 
-    // Private – geometry
     /** Convert viewport event coords → SVG / document coords (no scroll offset needed
      *  because the SVG is position:absolute top:0 left:0 - rect.top == -scrollY already). */
     #getDocumentCoordinates(e: MouseEvent): [number, number] {
@@ -93,7 +90,6 @@ export class AnnotationCapture {
         return [e.clientX - rect.left, e.clientY - rect.top]
     }
 
-    // Private – arrow marker
     #addArrowMarker(): void {
         const marker = this.#svg!.defs().marker(10, 10).attr({
             id: MARKER_ID,
@@ -106,7 +102,6 @@ export class AnnotationCapture {
         marker.path('M 0 0 L 10 5 L 0 10 z').fill('context-stroke')
     }
 
-    // Private – mouse handlers
     #onMouseDown(e: MouseEvent): void {
         if (e.button !== 0) return
 
@@ -218,7 +213,6 @@ export class AnnotationCapture {
         this.#points = []
     }
 
-    // Private – text tool
     #startText(docX: number, docY: number, clientX: number, clientY: number): void {
         this.#destroyTextInput()
         const input = document.createElement('textarea')
@@ -266,7 +260,6 @@ export class AnnotationCapture {
         this.#textInput = null
     }
 
-    // Private – selection / handles
     #makeSelectable(el: SvgElement): void {
         el.node.style.cursor = 'move'
 
@@ -366,7 +359,6 @@ export class AnnotationCapture {
                 e.stopPropagation()
                 const [pointerX, pointerY] = this.#getDocumentCoordinates(e)
                 this.#handleAnchor = { x: pointerX, y: pointerY }
-                // Snap tracks the shape origin and size as the handle is dragged
                 const snap: Snap = { x: el.x() as number, y: el.y() as number, w: el.width() as number, h: el.height() as number }
                 this.#draggingHandle = {
                     update: (dx, dy) => {

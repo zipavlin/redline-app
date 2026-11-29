@@ -3,10 +3,8 @@ import { mount } from '@vue/test-utils'
 import Prose from '@/components/shared/ui/Prose.vue'
 
 /**
- * Prose is a pure `v-html` renderer - it does not sanitize or rewrite markup, so a
- * stored mention span reaches the `.mention` chip rule with its `data-id` intact.
- * (Server-side sanitization happens on write; that allowlist is what decides whether
- * a span survives at all.)
+ * Renders `v-html` unsanitized: a stored mention span reaches the chip rule with its `data-id`
+ * intact. Sanitization happens on write, and that allowlist decides whether a span survives.
  */
 describe('Prose mention markup', () => {
     it('keeps a mention span and its data-id through rendering', () => {

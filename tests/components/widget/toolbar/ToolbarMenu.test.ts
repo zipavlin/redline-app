@@ -32,11 +32,7 @@ function makeStore(currentUser: typeof user | null = user) {
     }
 }
 
-/**
- * Auto-imported Nuxt UI components resolve to real file imports (unplugin) and
- * render for real - name-based `global.stubs` cannot intercept them. ToolbarMenu
- * uses UTooltip, which needs reka-ui's TooltipProvider (same pattern as CommentList.test.ts).
- */
+/** Nuxt UI auto-imports render for real (no name stubs); UTooltip needs reka-ui's TooltipProvider. */
 function mountMenu(api: { logout: () => Promise<unknown> }, tour: { active: boolean; start: () => void; stop: () => void } = { active: false, start: vi.fn(), stop: vi.fn() }) {
     store = makeStore()
     const Host = defineComponent({

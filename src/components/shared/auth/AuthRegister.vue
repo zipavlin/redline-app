@@ -2,9 +2,8 @@
 import { ref } from 'vue'
 
 /**
- * Module-scoped on purpose: on the standalone /register page the post-register
- * redirect unmounts that AuthRegister and the dashboard shell mounts a fresh
- * one, so the pending success modal must outlive any single instance.
+ * Module-scoped on purpose: the post-register redirect unmounts this instance, so the
+ * pending success modal must outlive it.
  */
 const successOpen = ref(false)
 </script>
@@ -24,7 +23,6 @@ const { api, config } = useRedline()
 const store = useStore()
 const toast = useToast()
 
-// State
 const name = ref('')
 const email = ref('')
 const password = ref('')
@@ -34,7 +32,6 @@ const summary = ref('')
 const pending = ref(false)
 const passwordVisible = ref(false)
 
-// Computed
 const open = computed(() => store.auth.callback !== null && store.auth.authView === 'register')
 const fields = computed<AuthField[]>(() => ((config as { fields?: AuthField[] })?.fields ?? []))
 const canSelectRole = computed(() => Boolean(config.canSelectRole))
@@ -64,18 +61,15 @@ const extraValues = reactive<Record<string, unknown>>(
     Object.fromEntries(fields.value.map(f => [f.name, ''])),
 )
 
-// Watchers
 watch([name, email, password, role, extraValues], () => {
     clearFieldErrors()
     summary.value = ''
     pending.value = false
 })
 
-// Functions
 /**
- * Nuxt UI v4: UFormField `error` is `boolean | string` - a raw `string[]` would
- * be an EMPTY ARRAY which is TRUTHY and would wrongly mark the field invalid,
- * so always pass a joined string or `false`.
+ * UFormField `error` is `boolean | string`: a joined string or `false`, since an empty
+ * array is truthy and would wrongly mark the field invalid.
  */
 function fieldError(field: string): string | false {
     return (fieldErrors[field] ?? []).join(' ') || false

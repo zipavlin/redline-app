@@ -7,12 +7,9 @@ import { dirname, resolve } from 'node:path'
 const TRIGGERS = '[data-slot="trigger"], .collapsible-trigger'
 
 /**
- * Nuxt UI components are auto-imported, so name-based `global.stubs` cannot
- * intercept them; each one the component renders is module-mocked at its
- * package subpath. `Collapsible` and `Button` are mocked, so nested rows render
- * without interaction. Section items come from the real `UAccordion`, which
- * mounts a closed item's content only once it is opened — hence the clicks in
- * the tests.
+ * Nuxt UI components cannot be name-stubbed here, so each is module-mocked. Nested rows render
+ * without interaction (Collapsible/Button mocked); UAccordion mounts closed content only once
+ * opened, hence the trigger clicks in the tests.
  */
 vi.mock('@nuxt/ui/components/Collapsible.vue', () => ({
     default: {

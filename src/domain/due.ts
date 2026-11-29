@@ -1,16 +1,6 @@
 /**
- * Due-date presentation metadata - shared by widget + dashboard.
- *
- * Presentation states are DERIVED from the raw `due_at` timestamp + the report
- * status against a reference `now`, so the same stored UTC value renders as the
- * right chip wherever it is shown. This module is deliberately pure (domain/ is
- * a leaf): the full tooltip (local datetime + "overdue" suffix) is composed in
- * components, which may read core/ helpers - this file must not.
- *
- * State gating (see the plan's "Decided"):
- * - no deadline -> `none`
- * - closed report (resolved|done) -> `parked`: a stale deadline never alarms
- * - open report -> `overdue` (past), `due_soon` (within DUE_SOON_MS), else `later`
+ * Due-date presentation metadata shared by widget + dashboard: states derive
+ * from the stored `due_at`, the report status and a reference `now`.
  */
 import { isClosedStatus, type Status } from '@/domain/status'
 

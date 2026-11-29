@@ -1,7 +1,4 @@
-/**
- * Dashboard report slice - owns report list state, filters, sort, pagination,
- * and active report selection with detail loading.
- */
+/** Dashboard report slice - list state, filters, sort, pagination and active detail loading. */
 import { reactive } from 'vue'
 import type { RedlineContext } from '@/composables/useApi'
 import type { AuthState } from '@/store/partials/auth'
@@ -72,7 +69,6 @@ export function reportSlice(redline: RedlineContext, auth: AuthState) {
         page: { page: 1, perPage: 15 },
     })
 
-    // Functions
     /** Build only the filter param subset - shared by list + aggregate queries. */
     function reportFilterParams(): ListParams {
         const parts: ListParams[] = []
@@ -82,7 +78,7 @@ export function reportSlice(redline: RedlineContext, auth: AuthState) {
         if (report.filter.dueState !== 'any') parts.push(filterParams('due', report.filter.dueState))
         if (report.filter.search) parts.push(filterParams('body', report.filter.search, 'like'))
         if (report.filter.mine) parts.push(filterParams('mine', '1'))
-        // Backend removed filter[assigned]; "assigned to me" is client-side now.
+        // "Assigned to me" is emulated client-side; the backend has no filter[assigned].
         if (report.filter.assignedToMe && auth.user?.id) parts.push(filterParams('member', auth.user.id))
         if (report.filter.memberIds.length) parts.push(filterParams('member', report.filter.memberIds.join(','), 'in'))
         if (report.filter.dateFrom) parts.push(filterParams('created_at', report.filter.dateFrom, 'from'))

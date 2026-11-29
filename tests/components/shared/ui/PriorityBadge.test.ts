@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-/**
- * Nuxt UI components are auto-imported by unplugin-vue-components, so VTU cannot
- * stub them by name - each is module-mocked at its package subpath with a
- * minimal stand-in (same convention as tests/support/auth.ts).
- */
+/** Auto-imported Nuxt UI components cannot be name-stubbed, so each is module-mocked at its subpath. */
 vi.mock('@nuxt/ui/components/Popover.vue', () => ({
     default: {
         name: 'UPopover',

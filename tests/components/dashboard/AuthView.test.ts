@@ -147,10 +147,7 @@ describe('AuthView', () => {
 
         wrapper.unmount()
 
-        /**
-         * Non-authed visitors leave a non-null callback behind so the dashboard's
-         * login modal stays open (its normal gate) when they land on `/`.
-         */
+        /** A non-authed visitor keeps a callback so the dashboard's login modal stays open on `/`. */
         expect(typeof store.auth.callback).toBe('function')
         expect(store.auth.authView).toBe('login')
     })

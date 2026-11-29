@@ -1,9 +1,4 @@
-/**
- * Selection capture math for the highlight node and the CSS Custom Highlight replay paints.
- * Reads the live host DOM: resolves the nearest block that contains the whole selection, the
- * selected text, its canonical match text and 0-based occurrence inside that block. Also owns
- * the replay paints (hover + all-nodes) with per-name cleanup.
- */
+// Selection capture math for the highlight node and the CSS Custom Highlight replay paints.
 import { getCssSelector } from '@/core/selector'
 
 export interface TextSelectionCapture {
@@ -32,8 +27,8 @@ const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable]:not([conte
 const HIGHLIGHT_STYLE_ATTRIBUTE = 'data-redline-highlight'
 const SHOW_TEXT = typeof NodeFilter !== 'undefined' ? NodeFilter.SHOW_TEXT : 4
 /**
- * Tailwind rose-500, the app's `primary` (`vite.config.ts:66`). Literal because a
- * host-page `::highlight()` rule cannot read the widget's shadow theme variables.
+ * Tailwind rose-500, the app's `primary`. Literal because a host-page
+ * `::highlight()` rule cannot read the widget's shadow theme variables.
  */
 const REPLAY_PAINT_NAMES = ['redline-replay-hover', 'redline-replay-all'] as const
 
@@ -81,7 +76,6 @@ function visibleTextNodes(root: Element): Text[] {
     return nodes
 }
 
-/** Visible text from the element start up to the range start. */
 function visiblePrefixText(element: Element, range: Range): string {
     let prefix = ''
     for (const node of visibleTextNodes(element)) {
@@ -95,7 +89,6 @@ function visiblePrefixText(element: Element, range: Range): string {
     return prefix
 }
 
-/** Counts non-overlapping canonical `text` matches in the visible text before the range start. */
 function occurrenceBefore(range: Range, element: Element, text: string): number | null {
     let canonical: string
     try {
@@ -146,7 +139,6 @@ export function captureTextSelection(selection: Selection | null): TextSelection
     return { origin, text, element, occurrence }
 }
 
-/** Start offset of the occurrence-th exact `text` in `source`, or -1. */
 function occurrenceStart(source: string, text: string, occurrence: number): number {
     let from = 0
     for (let index = 0; index <= occurrence; index++) {
@@ -169,7 +161,6 @@ interface CanonicalTextMap {
     positions: CanonicalPosition[]
 }
 
-/** Canonicalises an element's visible text while keeping a canonical-index -> text-node map. */
 function canonicalTextMap(root: Element): CanonicalTextMap {
     const positions: CanonicalPosition[] = []
     let text = ''

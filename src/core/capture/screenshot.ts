@@ -8,11 +8,7 @@ interface DecodedImage {
     height: number
 }
 
-/**
- * Decode a Blob into a drawable image. Prefers `createImageBitmap`; falls back to
- * an `Image` element fed through an object URL (the latter is also what older
- * Safari/WebKit exposes).
- */
+/** Decode a Blob into a drawable image, falling back to an object-URL Image element for older Safari/WebKit. */
 async function decodeBlob(blob: Blob): Promise<DecodedImage> {
     if (typeof createImageBitmap === 'function') {
         const bitmap = await createImageBitmap(blob)
@@ -101,10 +97,8 @@ export class ScreenshotCapture {
     }
 
     /**
-     * Build a capture from an already-encoded image blob - e.g. a screenshot pasted
-     * from the clipboard. The blob is decoded and re-encoded as PNG through the same
-     * canvas path as capture(), so getThumbnailUrl()/getBlob() work unchanged. The
-     * returned capture is un-cropped (full === cropped canvas).
+     * Build a capture from an already-encoded image blob (a pasted screenshot): it is
+     * re-encoded as PNG through the same canvas path as capture().
      *
      * @throws when the blob cannot be decoded as an image.
      */
@@ -155,7 +149,6 @@ export class ScreenshotCapture {
     get fullCanvas(): HTMLCanvasElement | null    { return this.#fullCanvas }
     get croppedCanvas(): HTMLCanvasElement | null { return this.#croppedCanvas }
 
-    // Private
     #cropCanvas(source: CanvasImageSource, x: number, y: number, width: number, height: number): HTMLCanvasElement {
         const canvas  = document.createElement('canvas')
         canvas.width  = Math.max(1, Math.round(width))

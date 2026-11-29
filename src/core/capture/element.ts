@@ -11,21 +11,7 @@ interface TouchTarget {
     el: Element
 }
 
-/**
- * PinCapture - click-to-pin mode with element highlighting.
- *
- * Responsibilities:
- * Intercept mouse/touch events to determine where the user clicked
- * Highlight the hovered element
- * Build pin data (absolute page percentage coordinates + element selector)
- * Verify selector reliability via object-identity comparison
- *
- * Usage:
- *   const pc = new PinCapture(overlayEl, highlightEl)
- *   pc.onPinPlaced = (pinData) => ...
- *   pc.enter()
- *   pc.exit()
- */
+/** Click-to-pin mode with element highlighting. */
 export class ElementCapture {
     #overlay: HTMLElement
     #highlight: HTMLElement
@@ -37,7 +23,7 @@ export class ElementCapture {
     #touchConfirmEl: HTMLElement | null = null
     #active                          = false
 
-    onPinPlaced: ((pinData: PinData) => void) | null = null  // (pinData) => void
+    onPinPlaced: ((pinData: PinData) => void) | null = null
 
     constructor(overlayEl: HTMLElement, highlightEl: HTMLElement, touchConfirmEl: HTMLElement | null = null) {
         this.#overlay        = overlayEl
@@ -111,7 +97,6 @@ export class ElementCapture {
         this.#highlightPaused = false
     }
 
-    // Private
     #onKeyDown: (e: KeyboardEvent) => void
     #onKeyUp: (e: KeyboardEvent) => void
 

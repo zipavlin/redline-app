@@ -3,11 +3,7 @@ import { ROLES } from '@/domain/role'
 import { ROLE_CAPABILITIES, allows, capabilitiesFor } from '@/domain/capabilities'
 
 describe('role capabilities', () => {
-    /**
-     * The exact row each role holds - mirrors the backend abilities map. The guest
-     * is an authenticated account with the least rights: no status, member,
-     * priority or due-date control, comments and mentions only on its own work.
-     */
+    /** Mirrors the backend abilities map, row for row. */
     it('pins every role row', () => {
         expect(ROLE_CAPABILITIES).toEqual({
             guest:     { view: 'own',  create: true, update: 'none', delete: 'own', comment: 'own', mention: false },

@@ -1,9 +1,5 @@
 <script setup lang="ts">
-/**
- * Home dashboard - the landing page (route "/"). Five cards + an admin-only
- * row: Overview donut, Top reporters, Top locations, Recent reports, Admin
- * counters. All queries auto-refresh every 60s.
- */
+// Home dashboard: status donut, top reporters, top locations, recent reports and admin counters, refreshed every 60s.
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '@/composables/useStore'
@@ -27,7 +23,6 @@ const router = useRouter()
 const isAdmin = computed<boolean>(() => store.auth.user?.isAdmin ?? false)
 const REFRESH = 60_000
 
-// Overview - status donut.
 const { data: statusData, dataUpdatedAt } = useReportAggregate(
     () => ({ 'aggregate[status:count]': 'new,noticed,progress,resolved,done' }),
     { key: ['home', 'status'], refetchInterval: REFRESH },
@@ -39,7 +34,7 @@ const statusCounts = computed<Record<string, number>>(() => {
 })
 const segments = computed(() => statusSegments(statusCounts.value))
 
-// "Last updated" affordance - driven by the overview query's refetch ticks.
+// Driven by the overview query's refetch ticks.
 const lastUpdated = ref<Date | null>(null)
 watch(dataUpdatedAt, (t) => {
     if (t) lastUpdated.value = new Date(t)
@@ -50,7 +45,7 @@ const updatedText = computed(() =>
         : 'Updating…'
 )
 
-// Top reporters - author:count joined with the author:unique list.
+// author:count joined with the author:unique list.
 const { data: authorCountData } = useReportAggregate(
     () => ({ 'aggregate[author:count]': '' }),
     { key: ['top-authors'], refetchInterval: REFRESH },
@@ -76,7 +71,6 @@ const authorCountMap = computed<Record<string, number>>(() => {
 })
 const reporters = computed(() => topAuthors(authorCountMap.value, authorsData.value ?? [], 3))
 
-// Top locations - grouped count, top 5.
 const { data: locationsData } = useReportAggregate(
     () => ({ 'aggregate[location:count]': '' }),
     { refetchInterval: REFRESH },
@@ -95,7 +89,6 @@ const locations = computed(() => {
 })
 const maxLocationCount = computed(() => Math.max(1, ...locations.value.map((l) => l.count)))
 
-// Recent reports - latest 5, row click opens the existing drawer.
 const { data: recentData } = useReportList(
     () => mergeParams(paginateParams(1, 5), { ...DASHBOARD_LIST_INCLUDE }),
     { refetchInterval: REFRESH },
@@ -106,7 +99,6 @@ function openReport(id: string): void {
     store.openReport(id)
 }
 
-// Admin - user counters + pending approvals (admin-only).
 const { data: tabCounts } = useUserTabCounts(() => ({}), { refetchInterval: REFRESH, enabled: isAdmin })
 const counts = computed(() => tabCounts.value ?? { all: 0, active: 0, pending: 0 })
 
@@ -138,7 +130,6 @@ function goToPendingApprovals(): void {
         </template>
         <template #body>
             <div class="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                <!-- Overview -->
                 <UPageCard variant="subtle" :ui="{ body: 'w-full', header: 'w-full' }">
                     <template #header>
                         <div class="flex w-full items-start justify-between gap-2">
@@ -162,7 +153,6 @@ function goToPendingApprovals(): void {
                     </template>
                 </UPageCard>
 
-                <!-- Top reporters -->
                 <UPageCard variant="subtle" :ui="{ body: 'w-full', header: 'w-full' }">
                     <template #header>
                         <div class="flex w-full items-start justify-between gap-2">
@@ -197,7 +187,6 @@ function goToPendingApprovals(): void {
                     </template>
                 </UPageCard>
 
-                <!-- Top locations -->
                 <UPageCard variant="subtle" class="md:col-span-2 lg:col-span-1" :ui="{ body: 'w-full', header: 'w-full' }">
                     <template #header>
                         <div class="flex w-full items-start justify-between gap-2">
@@ -236,7 +225,6 @@ function goToPendingApprovals(): void {
                     </template>
                 </UPageCard>
 
-                <!-- Recent reports -->
                 <UPageCard variant="subtle" class="md:col-span-2 lg:col-span-2" :ui="{ body: 'w-full', header: 'w-full', container: 'w-full' }">
                     <template #header>
                         <div class="flex w-full items-start justify-between gap-2">
@@ -283,7 +271,6 @@ function goToPendingApprovals(): void {
                     </template>
                 </UPageCard>
 
-                <!-- Admin (admin-only) -->
                 <UPageCard v-if="isAdmin" variant="subtle" class="md:col-span-2 lg:col-span-1" :ui="{ body: 'w-full', header: 'w-full' }">
                     <template #header>
                         <div class="flex w-full items-center gap-2">

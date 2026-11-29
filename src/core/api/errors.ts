@@ -1,12 +1,6 @@
 /**
- * Shared API error parsing - normalizes Laravel validation error payloads into
- * a single { fieldErrors, summary } result for the auth components.
- *
- * Laravel validation failures arrive as `{ errors: { field: [...] } }` (422s
- * are keyed by default; login always was). Register used to return a
- * flat/array_values shape and can still come back as a flat or deeply nested
- * string array. This parser handles all three shapes defensively and never
- * throws on unexpected payloads.
+ * Shared API error parsing: normalizes Laravel validation payloads into a single
+ * { fieldErrors, summary } result, never throwing on unexpected shapes.
  */
 
 export interface ApiFieldErrors {
@@ -23,8 +17,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Deeply flatten an arbitrary value and keep only the string leaves (the
- * legacy register shape nests arrays: `[["The name..."], ["The email..."]]`).
+ * Deeply flatten an arbitrary value and keep only the string leaves (legacy shapes
+ * nest arrays: `[["The name..."], ["The email..."]]`).
  */
 function collectStrings(value: unknown, out: string[] = []): string[] {
     if (Array.isArray(value)) {
@@ -36,7 +30,6 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
 }
 
 export function parseApiErrors(data: unknown): ParsedApiErrors {
-    // Not an object (or null/array) - nothing to extract.
     if (!isRecord(data)) {
         return { fieldErrors: {}, summary: null }
     }
@@ -55,19 +48,14 @@ export function parseApiErrors(data: unknown): ParsedApiErrors {
         return { fieldErrors: {}, summary: collectStrings(errors).join(' ') || null }
     }
 
-    /**
-     * Field-keyed object → per-field string arrays; the summary stays null so
-     * errors render under their fields instead.
-     */
+    // Field-keyed object; the summary stays null so errors render under their fields.
     if (isRecord(errors)) {
         const fieldErrors: ApiFieldErrors = {}
         for (const [field, value] of Object.entries(errors)) {
-            /**
-             * Scalar values are coerced only when truthy - `String(null)` → "null"
-             * and `String(undefined)` → "undefined" would otherwise surface as fake
-             * validation messages. Fields with no message are dropped entirely so
-             * consumers resolve them to `false`/no error via `?.join(' ') || false`.
-             */
+            // Scalar values are coerced only when truthy - `String(null)` → "null"
+            // and `String(undefined)` → "undefined" would otherwise surface as fake
+            // validation messages. Fields with no message are dropped entirely;
+            // consumers resolve those with `?.join(' ') || false`.
             const messages = Array.isArray(value)
                 ? value.filter((item): item is string => typeof item === 'string')
                 : value
@@ -80,17 +68,13 @@ export function parseApiErrors(data: unknown): ParsedApiErrors {
         return { fieldErrors, summary: null }
     }
 
-    /**
-     * `errors` present but of an unexpected type (string, number…) - keep it
-     * defensive, never throw.
-     */
+    // `errors` present but of an unexpected type (string, number…) - stay defensive, never throw.
     return { fieldErrors: {}, summary: null }
 }
 
 /**
- * Carries the HTTP status and (optionally) the response body alongside the message so
- * query retry logic and UI can discriminate auth denies (never retried) from retryable
- * failures and react to the response body (e.g. the auth-denial marker) without re-fetching.
+ * Carries the HTTP status and response body alongside the message so retry logic and UI
+ * can discriminate auth denies from retryable failures without re-fetching.
  */
 export class ApiResponseError extends Error {
     readonly status: number

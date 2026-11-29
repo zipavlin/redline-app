@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AnnotationCapture } from '@/core/capture/annotation'
 import { smoothPath } from '@/domain/pin'
 
-// Minimal behavior-preserving fake for @svgdotjs/svg.js.
 /**
  * Real svg.js needs a layout engine (getBBox/getScreenCTM) that happy-dom lacks.
  * The fake produces real SVG DOM nodes (so queries/events work) and mirrors the
@@ -99,8 +98,6 @@ const svgMock = vi.hoisted(() => {
 vi.mock('@svgdotjs/svg.js', () => ({ SVG: svgMock.SVG }))
 vi.mock('@svgdotjs/svg.draggable.js', () => ({}))
 
-// Helpers.
-
 function setup() {
     const container = document.createElement('div')
     document.body.append(container)
@@ -109,7 +106,6 @@ function setup() {
     return { container, cap, svgNode: cap.svgNode! }
 }
 
-/** Direct children of the svg root filtered by tag. */
 function svgChildren(svgNode: SVGSVGElement, tag: string): Element[] {
     return [...svgNode.children].filter(c => c.tagName === tag)
 }
@@ -145,8 +141,6 @@ afterEach(() => {
     delete (document.documentElement as unknown as Record<string, unknown>).scrollWidth
     delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight
 })
-
-// Tests.
 
 describe('AnnotationCapture mount lifecycle', () => {
     it('mounts an svg sized to the document scroll dimensions', () => {

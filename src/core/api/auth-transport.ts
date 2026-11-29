@@ -1,16 +1,10 @@
 /**
  * Auth transport abstraction - keeps the API client backend-agnostic.
- *
- * Local same-origin auth is cookie-based: the session JWT lives in an HttpOnly
- * `redline_token` cookie (JS can never read it) and the server mirrors a
- * non-HttpOnly `redline_csrf` cookie that must be echoed back as the
- * `X-Redline-CSRF` header on state-changing requests.
- *
- * Future cloud/cross-origin auth uses `Authorization: Bearer` with a token
- * injected by the caller (never stored in a cookie).
+ * Cookie auth: the JWT lives in an HttpOnly `redline_token` cookie (JS can never read
+ * it), and the non-HttpOnly `redline_csrf` cookie must be echoed as `X-Redline-CSRF`
+ * on state-changing requests. Cloud auth sends `Authorization: Bearer` instead.
  */
 
-/** Reads a cookie value from document.cookie, or null when unreadable/absent. */
 function readCookie(name: string): string | null {
     try {
         // Escape regex metacharacters so custom cookie names are matched literally.
@@ -29,11 +23,8 @@ export interface AuthTransport {
 }
 
 /**
- * Same-origin, cookie-authenticated transport. Sends credentials and, for
- * non-GET requests, echoes the CSRF cookie (default `redline_csrf`) as the
- * CSRF header (default X-Redline-CSRF). Both names start from the constructor
- * hint and can be updated via `setCsrfName`/`setHeaderName` once the bootstrap
- * payload reveals the real ones.
+ * Same-origin cookie transport: sends credentials and echoes the CSRF cookie as the
+ * CSRF header on non-GET; both names can be updated from the bootstrap payload.
  */
 export class CookieTransport implements AuthTransport {
     readonly isCookieBased = true
@@ -52,21 +43,16 @@ export class CookieTransport implements AuthTransport {
         if (csrf) headers[this.#headerName] = csrf
     }
 
-    /** Update the CSRF cookie name (e.g. from the bootstrap payload). */
     setCsrfName(name: string): void {
         this.#csrfName = name
     }
 
-    /** Update the CSRF header name (e.g. from the bootstrap payload). */
     setHeaderName(name: string): void {
         this.#headerName = name
     }
 }
 
-/**
- * Cross-origin / cloud transport. Never sends cookies; attaches an
- * `Authorization: Bearer` header when the injected token is present.
- */
+/** Cross-origin / cloud transport: never sends cookies; attaches `Authorization: Bearer` when a token exists. */
 export class BearerTransport implements AuthTransport {
     readonly isCookieBased = false
 

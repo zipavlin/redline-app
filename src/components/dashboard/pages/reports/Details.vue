@@ -28,7 +28,6 @@ const store = useStore<DashboardStore>()
 const { confirm } = useConfirm()
 const toast = useToast()
 
-// State
 const isEditing = ref(false)
 type DetailsPanel = 'system' | 'screenshot' | 'video' | null
 const detailsPanel = ref<DetailsPanel>(store.auth.user?.isDeveloper ? 'system' : null)
@@ -42,7 +41,6 @@ const statusMutation = useReportStatusMutation()
 const priorityMutation = useReportPriorityMutation()
 const { sync: syncMentions } = useMentionMemberSync()
 
-// Computed
 // Auth context for comment actions + report body edit/delete gates.
 const user = computed(() => {
     const u = store.auth.user
@@ -76,18 +74,12 @@ const optionsItems = computed(() => {
 })
 const comments = computed(() => commentsData.value ?? [])
 
-// Watchers
-// Clear the comment draft and exit body-edit mode whenever the active report changes.
 watch(() => store.report.active?.id, () => {
     draft.value = ''
     isEditing.value = false
 })
 
-// Functions
-/**
- * No-op when an edit is already in progress - the menu stays mounted while
- * editing, so a mid-edit 'Edit' click must not discard the in-progress draft.
- */
+/** No-op while editing; a mid-edit 'Edit' click must not discard the draft. */
 function startEdit() {
     if (isEditing.value) return
     isEditing.value = true

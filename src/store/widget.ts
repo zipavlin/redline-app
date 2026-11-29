@@ -1,11 +1,4 @@
-/**
- * Widget store (useWidgetStore) - composes the shared slices
- * (auth/filter/settings) and adds the widget-only pieces:
- * capture mode, viewport, capabilities, url-scoped report loading, and
- * ?redline-report= / ?redline-filter= deep-link syncing.
- *
- * Data fetching now uses the grammar API (filter[]/include[]) directly.
- */
+/** Widget store - shared slices plus capture mode, viewport, capabilities and ?redline-report= deep links. */
 import { defineStore } from 'pinia'
 import { inject, markRaw, nextTick, reactive, ref, watch } from 'vue'
 
@@ -30,7 +23,6 @@ interface WidgetConfig {
 const URL_FILTER_KEYS: string[] = ['all', 'unresolved', 'mine', ...STATUSES]
 
 export const useWidgetStore = defineStore('redline-widget', () => {
-    // State
     const redline = inject<RedlineContext>('redline') as RedlineContext
     const config = redline.config as WidgetConfig
 
@@ -52,7 +44,6 @@ export const useWidgetStore = defineStore('redline-widget', () => {
     })
     const capabilities = reactive({ capture: false })
 
-    // Watchers
     watch(() => report.active?.id, id => _syncUrlParam('redline-report', id ?? null))
 
     watch([() => report.loaded, () => filter.type], ([loaded, type]) => {
@@ -94,7 +85,6 @@ export const useWidgetStore = defineStore('redline-widget', () => {
         if (!urlFilter && !urlReport && settings.expanded) await loadReports('unresolved')
     }, { immediate: true })
 
-    // Functions
     async function refreshUnresolvedCount() {
         try {
             const params: Record<string, string | string[]> = {

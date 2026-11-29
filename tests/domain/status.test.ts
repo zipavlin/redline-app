@@ -156,9 +156,8 @@ describe('allowedStatusTargets', () => {
 
     it('an admin must not be offered done as a target (fixed)', () => {
         /**
-         * Fixed in src/domain/status.ts: the admin row is ['noticed', 'progress', 'resolved'] and no
-         * longer lists 'done' (contract parity with the backend: Report::allowedStatusTargets treats an admin
-         * as isDeveloper -> [noticed, progress, resolved]). This test guards against a regression.
+         * Contract parity with the backend: an admin is treated as a developer, so the row is
+         * ['noticed', 'progress', 'resolved'] and never offers 'done'. Guards a regression.
          */
         for (const current of STATUSES) {
             expect(allowedStatusTargets(current, 'admin').includes('done'), `admin@${current}`).toBe(false)

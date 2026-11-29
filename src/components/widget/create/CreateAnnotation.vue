@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * Annotation capture orchestrator: annotate → crop → describe. Wraps the
- * framework-agnostic AnnotationCapture + ScreenshotCapture classes.
- */
+/** Annotation capture orchestrator: annotate → crop → describe. */
 import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useBodyScrollLock } from 'reka-ui'
 import { useStore } from '@/composables/useStore'
@@ -32,7 +29,6 @@ const { assign } = useAssignCreatedReportMembers()
 /** Member assignment needs the same update reach the member control reads. */
 const canAssignMembers = computed(() => allows(capabilitiesFor(store.auth.user?.role).update, true))
 
-// State
 const step = ref<'annotation' | 'crop' | 'body' | null>(null)
 const overlayContainerRef = ref<HTMLElement | null>(null)
 const overlayRef = shallowRef<AnnotationCapture | null>(null)
@@ -54,7 +50,6 @@ const isScrollLocked = useBodyScrollLock()
 
 let overlay: AnnotationCapture | null = null
 
-// Watchers
 watch(() => store.mode, async (mode: string | null) => {
     if (mode === 'annotation' && step.value === null) {
         _enter()
@@ -76,7 +71,6 @@ onUnmounted(() => {
     isScrollLocked.value = false
 })
 
-// Functions
 function _enter() {
     system.value = collectSystemSections(null)
     isScrollLocked.value = true

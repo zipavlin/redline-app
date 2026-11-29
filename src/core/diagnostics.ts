@@ -1,9 +1,4 @@
-/**
- * Runtime diagnostics capture: page failures into two bounded buffers, read out
- * as the `console` and `network` report sections. Globals are wrapped once and
- * stay wrapped; every recording path is guarded, so a capture failure warns
- * once and the observed call still runs untouched.
- */
+/** Runtime diagnostics: page failures into two bounded buffers, read out as the `console` and `network` report sections. */
 
 export interface ConsoleEntry {
     timestamp: string

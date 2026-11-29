@@ -1,11 +1,8 @@
 <script setup lang="ts">
 /**
- * Reusable hand-rolled SVG donut - no chart library. One ring per nonzero
- * segment (rounded caps, segment color from STATUS_META), total in the center,
- * 2-column legend underneath. Zero-count segments are hidden; when there is
- * nothing at all a single dashed ring + "No reports yet" empty state shows.
- *
- * Dashboard-only; the widget bundle must tree-shake this out.
+ * Hand-rolled SVG donut, one ring per nonzero segment, total in the center and a
+ * legend underneath; a dashed ring + "No reports yet" shows when every count is zero.
+ * Dashboard-only - the widget bundle must tree-shake this out.
  */
 import { computed } from 'vue'
 import type { DonutSegment } from '@/resources/report/home'
@@ -22,7 +19,6 @@ const STROKE = 18
 const RADIUS = (SIZE - STROKE) / 2
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-// Computed
 const total = computed(() => props.segments.reduce((sum, s) => sum + s.count, 0))
 
 /**

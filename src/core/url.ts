@@ -1,6 +1,5 @@
-// Page-URL helpers. Browser I/O (reads window.location), so core/, not domain/.
+// Page-URL helpers.
 
-// Removes redline's own query params (redline-report, redline-filter, …).
 function stripRedlineParams(params: URLSearchParams): URLSearchParams {
     for (const key of [...params.keys()]) {
         if (key.startsWith('redline-')) params.delete(key)
@@ -21,19 +20,13 @@ function isTrackingParam(key: string): boolean {
     return key.startsWith('utm_') || TRACKING_PARAMS.has(key)
 }
 
-/**
- * Full page URL for storing/reopening a report: keeps content query params, drops redline's
- * own params and the hash.
- */
+/** Full page URL for storing/reopening a report: content params kept, redline params and the hash dropped. */
 export function getCleanUrl(): string {
     const qs = stripRedlineParams(new URLSearchParams(location.search)).toString()
     return location.origin + location.pathname + (qs ? '?' + qs : '')
 }
 
-/**
- * Normalized grouping key: pathname + content-defining query params only. Drops redline and
- * tracking params and sorts the rest so param order doesn't split one page into many groups.
- */
+/** Normalized grouping key: pathname plus content-defining params, sorted so param order cannot split one page into groups. */
 export function getUrlKey(): string {
     const params = stripRedlineParams(new URLSearchParams(location.search))
     for (const key of [...params.keys()]) {

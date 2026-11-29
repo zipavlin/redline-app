@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * Video capture orchestrator: record → review → describe. Wraps the
- * framework-agnostic VideoCapture class + useCreateReport mutation.
- */
+/** Video capture orchestrator: record → review → describe. */
 import { computed, ref, watch } from 'vue'
 import { useStore } from '@/composables/useStore'
 import type { WidgetStore } from '@/store/widget'
@@ -27,7 +24,6 @@ const { assign } = useAssignCreatedReportMembers()
 /** Member assignment needs the same update reach the member control reads. */
 const canAssignMembers = computed(() => allows(capabilitiesFor(store.auth.user?.role).update, true))
 
-// State
 const step = ref<'recording' | 'review' | 'body' | null>(null)
 const recTime = ref('00:00')
 const recSeconds = ref(0)
@@ -41,7 +37,6 @@ const system = ref<Record<string, unknown>>({})
 let _videoCapture: VideoCapture | null = null
 let _blob: Blob | null = null
 
-// Watchers
 watch(() => store.mode, async (mode: string | null) => {
     if (mode === 'video' && step.value === null) {
         await _start()
@@ -55,7 +50,6 @@ watch(() => store.mode, async (mode: string | null) => {
     }
 })
 
-// Functions
 function pause() {
     _videoCapture?.pause()
     isPaused.value = true

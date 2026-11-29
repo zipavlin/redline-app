@@ -1,25 +1,12 @@
 <script setup lang="ts">
 /**
- * Report triage-deadline control, in two modes mirroring MemberPopover:
+ * Report due-date control, in two modes like MemberPopover: committed (`reportId`) writes
+ * through the due mutation, draft only emits `update:dueAt`.
  *
- * - Committed (`reportId` given): a state-colored clock chip opening a popover
- *   whose staged pick is written through the due mutation.
- * - Draft (no `reportId`): the same popover for a not-yet-saved report. Confirming
- *   only emits `update:dueAt`; nothing is persisted.
- *
- * The popover STAGES a pick (a local CalendarDate + Time pair) rather than
- * committing on every click: presets, the date select, the calendar and the time
- * input all mutate ONLY the stage; "Set due date" commits it once, and "Clear"
- * removes the deadline immediately. The select accumulates the presets plus one
- * entry per calendar-picked date for the current session (reset on every open).
- *
- * Draft hosts hide the control for a role without the update reach; committed
- * editing is gated by the `canEdit` prop - the chip stays openable read-only
- * when it is false (the body shows the deadline without edit controls, and no
- * mutation can fire).
- *
- * Every pick is computed in the VIEWER'S LOCAL zone and converted to a UTC
- * RFC3339 string with `toISOString()` for the wire (single stored source of truth).
+ * The popover STAGES a pick (local date + time): presets, the select, the calendar and
+ * the time input mutate only the stage, "Set due date" commits it once and "Clear"
+ * removes the deadline. Every pick is computed in the viewer's local zone and sent as a
+ * UTC RFC3339 string.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { CalendarDate, Time, getLocalTimeZone, today, type DateValue } from '@internationalized/date'
@@ -87,20 +74,14 @@ const contentPosition = computed<PopoverPosition>(() =>
         : { side: 'bottom', align: 'end' },
 )
 
-/**
- * The seeded stored deadline: a committed report whose `due_at` is usable, else
- * null. The single derivation of "seeded" - it drives both the stage seeding in
- * `resetStage` and the calendar's lower bound below, so the two cannot drift.
- * Drafts never seed (they start empty).
- */
+/** The seeded stored deadline - the one derivation behind both the stage seeding and the calendar's lower bound. */
 const storedDeadline = computed<string | null>(() =>
     isCommitted.value && isDueAtUsable(dueAt.value) ? dueAt.value : null,
 )
 
 /**
- * Calendar lower bound: a NEW deadline cannot be created in the past, so the
- * calendar is floored at today - but only when nothing is seeded. A seeded stored
- * deadline may be overdue and must stay reachable, so the bound is dropped.
+ * A new deadline cannot be in the past, so the calendar is floored at today - unless
+ * something is seeded: a stored deadline may be overdue and must stay reachable.
  */
 const calendarMinValue = computed<DateValue | undefined>(() =>
     storedDeadline.value ? undefined : today(getLocalTimeZone()),
@@ -109,12 +90,7 @@ const calendarMinValue = computed<DateValue | undefined>(() =>
 /** The staged pick - a local date + time pair, committed only by "Set due date". */
 const stageDate = ref<DateValue>()
 const stageTime = ref<TimeValue>()
-/**
- * The calendar's displayed month. Driven explicitly rather than inferred, because
- * Reka only seeds the shown month from the model value once on init: a later
- * programmatic stage (a preset across a month boundary) would leave the grid on
- * the stale month. Undefined for a fresh empty stage so the calendar defaults.
- */
+/** The calendar's displayed month, driven explicitly: Reka seeds it from the model only once, so a preset across a month boundary would leave the grid stale. */
 const stagePlaceholder = ref<DateValue>()
 /** The date select's selected option key; empty until something is staged. */
 const selectedOption = ref<string | undefined>(undefined)

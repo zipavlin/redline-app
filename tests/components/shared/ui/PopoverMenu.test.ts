@@ -3,10 +3,7 @@ import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PopoverMenu from '@/components/shared/ui/PopoverMenu.vue'
 
-/**
- * The real UPopover (Reka) renders in happy-dom: the trigger button lives in the
- * wrapper, and the items render into a portal on document.body once opened.
- */
+/** UPopover (Reka) renders for real: the trigger sits in the wrapper, the items go to a portal on body. */
 interface TestItem {
     label?: string
     icon: string

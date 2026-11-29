@@ -116,7 +116,6 @@ onMounted(() => {
         </UTooltip>
 
         <template #content>
-            <!-- Main -->
             <div v-if="view === 'main'" class="flex flex-col gap-1">
                 <UUser
                     :name="store.auth.user?.name"
@@ -205,7 +204,6 @@ onMounted(() => {
                 />
             </div>
 
-            <!-- Position -->
             <div v-else-if="view === 'position'" class="flex flex-col gap-1">
                 <UButton
                     block
@@ -234,7 +232,6 @@ onMounted(() => {
                 </UButton>
             </div>
 
-            <!-- Appearance -->
             <div v-else-if="view === 'appearance'" class="flex flex-col gap-1">
                 <UButton
                     block
@@ -260,7 +257,6 @@ onMounted(() => {
                 />
             </div>
 
-            <!-- Filter -->
             <div v-else class="flex flex-col gap-1">
                 <UButton
                     block

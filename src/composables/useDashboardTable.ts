@@ -1,13 +1,4 @@
-/**
- * Shared dashboard-table behavior for the Reports and Users tables: row
- * selection, ↑/↓ keyboard navigation, page-crossing intent, filter/sort reset
- * watchers, server-side sort state, and column visibility. Each table keeps its
- * own filters, aggregates, and column definitions local.
- *
- * Store-specific shapes are deliberately avoided - the composable reads/writes
- * small structural slices (`page`, `sort`) and calls back into the store via
- * `select`/`clear`, so it stays app-agnostic.
- */
+/** Shared dashboard-table behaviour: row selection, keyboard navigation, page-crossing intent, reset watchers and column visibility. */
 import { computed, h, nextTick, onMounted, ref, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import type { DropdownMenuItem, TableRow } from '@nuxt/ui'
@@ -48,22 +39,14 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         toggleableColumns,
     } = options
 
-    // State
-    /**
-     * highlightedIndex is the single source of truth; the active row is derived
-     * from it, inbox-style, so the details panel follows the cursor.
-     */
+    /** Single source of truth; the active row derives from it, inbox-style, so the details panel follows the cursor. */
     const highlightedIndex = ref(-1)
-    /**
-     * Where to land after ↑/↓ crosses a page boundary; the refetch is async, so
-     * the intent is recorded here and applied once the new rows arrive.
-     */
+    /** Where to land after ↑/↓ crosses a page boundary; the refetch is async, so the intent is applied when new rows arrive. */
     const pendingEdge = ref<'first' | 'last' | null>(null)
 
     const tableWrapper = ref<HTMLElement | null>(null)
     const columnVisibility = ref<Record<string, boolean>>({})
 
-    // Computed
     const columnMenuItems = computed<DropdownMenuItem[][]>(() => [
         toggleableColumns.map(c => ({
             label: c.label,
@@ -83,7 +66,6 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         },
     }))
 
-    // Watchers
     // Focus the table wrapper so ↑/↓ work without clicking a row first.
     onMounted(() => tableWrapper.value?.focus())
 
@@ -94,10 +76,7 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         scrollHighlightIntoView(i)
     })
 
-    /**
-     * The details panel can close the active row externally (X button) without
-     * changing `highlightedIndex` - mirror the external close back to the highlight.
-     */
+    /** The details panel closes the active row externally (X button) without changing `highlightedIndex` - mirror it back. */
     if (active) {
         watch(active, (value) => {
             if (value === null && highlightedIndex.value !== -1) {
@@ -106,7 +85,6 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         })
     }
 
-    // New rows landed: honour a pending page cross, otherwise just keep the index in range.
     watch(rows, (list) => {
         if (pendingEdge.value) {
             highlightedIndex.value = list.length ? (pendingEdge.value === 'first' ? 0 : list.length - 1) : -1
@@ -121,18 +99,14 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         if (!pendingEdge.value) highlightedIndex.value = -1
     })
 
-    // Reset to page 1 whenever a filter or sort changes.
     watch(resetSource, () => {
         page.page = 1
         highlightedIndex.value = -1
     })
 
-    // Functions
-    // Server-side sorting.
     /**
-     * The list is paginated by the API, so TanStack's own sorting would just
-     * reorder the current page. toggleSort writes the sort slice, which flows
-     * into the list params -> query key -> refetch.
+     * The list is paginated by the API, so TanStack's own sorting would just reorder
+     * the current page: this writes the sort slice that flows into the query key.
      */
     function toggleSort(key: string) {
         if (sort.sort === key) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc'
@@ -147,11 +121,7 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         return sort.dir === 'asc' ? 'i-lucide-arrow-up-narrow-wide' : 'i-lucide-arrow-down-wide-narrow'
     }
 
-    /**
-     * A header that toggles the server sort for `key` and reflects its direction.
-     * UButton is a direct import - Nuxt UI registers U* components for templates
-     * only, so resolveComponent would hand back an unresolvable name here.
-     */
+    /** A header that toggles the server sort for `key`; UButton is a direct import because Nuxt UI registers U* for templates only. */
     function sortableHeader(key: string, label: string) {
         return () => h(UButton, {
             color: 'neutral',
@@ -163,7 +133,6 @@ export function useDashboardTable<T>(options: DashboardTableOptions<T>) {
         })
     }
 
-    // Row selection + keyboard navigation.
     function scrollHighlightIntoView(index: number) {
         if (index < 0) return
         nextTick(() => {

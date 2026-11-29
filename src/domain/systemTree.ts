@@ -1,8 +1,7 @@
 /**
- * The text-only render tree for a report's `system` map: `browser` and `os`
- * first, then the remainder alphabetically. Content deeper than depth 5
- * renders as a stringified value, never omitted. Own enumerable keys only,
- * so inherited names such as `toString` stay inert.
+ * Text-only render tree for a report's `system` map: `browser`/`os` first, then
+ * alphabetically; deeper than depth 5 is stringified, never omitted; own
+ * enumerable keys only, so inherited names such as `toString` stay inert.
  */
 
 export interface SystemNode {

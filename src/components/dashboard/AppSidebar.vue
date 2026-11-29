@@ -1,10 +1,5 @@
 <script setup lang="ts">
-/**
- * Persistent dashboard sidebar: logo + Cmd+K search, primary navigation
- * (Reports / Users), and a footer account menu (theme toggle + logout).
- * Rendered once inside the UDashboardGroup in Dashboard.vue so it survives
- * route changes.
- */
+// Persistent sidebar, rendered once in Dashboard.vue so it survives route changes.
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from '@nuxt/ui/composables/useToast'
@@ -22,7 +17,6 @@ const toast = useToast()
 
 const loggingOut = ref(false)
 
-// Computed
 const user = computed(() => store.auth.user)
 const isMailConfigured = computed(() => Boolean((config as { mailConfigured?: boolean }).mailConfigured))
 const canReceiveReportMail = computed(() => isMailConfigured.value && (user.value?.isDeveloper === true || user.value?.isAdmin === true))
@@ -40,7 +34,6 @@ const navigationGroups = computed<NavigationMenuItem[][]>(() => {
     return [links.value]
 })
 
-// Command palette groups - navigation + quick filters.
 const searchGroups = computed<CommandPaletteGroup[]>(() => [
     {
         id: 'go',
@@ -59,7 +52,6 @@ const searchGroups = computed<CommandPaletteGroup[]>(() => [
     },
 ])
 
-// Functions
 function applyReportGroup(group: 'all' | 'unresolved' | 'resolved') {
     store.report.filter.mine = false
     store.report.filter.statusGroup = group
@@ -88,11 +80,7 @@ async function logout() {
             store.auth.user = null
             window.location.reload()
         } else {
-            /**
-             * Server refused the logout (403/419/500…). Keep the session intact
-             * and tell the user instead of silently reloading back into an
-             * authenticated app.
-             */
+            // Server refused the logout; keep the session and say so rather than reload into an authenticated app.
             toast.add({ title: 'Could not log out', color: 'error' })
         }
     } catch {

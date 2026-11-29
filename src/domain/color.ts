@@ -1,4 +1,3 @@
-// Colors
 export interface Color { key: string; label: string; value: string }
 export const COLORS: Color[] = [
     { key: 'error',   label: 'Red',     value: '#ff637e' },

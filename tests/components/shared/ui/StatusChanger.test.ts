@@ -2,11 +2,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 /**
- * The auto-imported Nuxt UI components resolve to their real SFCs (unplugin), so
- * they are module-mocked at their package subpaths - name-based `global.stubs` do
- * not match locally imported components. Mirrors the convention in
- * tests/components/shared/report/MembersPicker.test.ts. The UButton stub exposes
- * `data-color`/`data-icon` so the direction-aware wiring can be asserted.
+ * Auto-imported Nuxt UI components cannot be name-stubbed, so each is module-mocked at its
+ * subpath. The UButton stub exposes `data-color`/`data-icon` so the direction-aware wiring
+ * can be asserted.
  */
 vi.mock('@nuxt/ui/components/FieldGroup.vue', () => ({
     default: { name: 'UFieldGroup', template: '<div><slot /></div>' },

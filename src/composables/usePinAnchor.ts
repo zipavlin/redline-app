@@ -1,14 +1,6 @@
 /**
- * Shared UPopover anchoring for pin-attached panels (report view + new-report
- * composer). Both build a "virtual element" (a `{ getBoundingClientRect }`) from a
- * pin's page coordinates and pick which side to open toward - this centralises the
- * DOMRect construction and the element-or-virtual fallback so the callers only supply
- * their own coordinate/side logic.
- *
- * On narrow (mobile) viewports the caller's side heuristic is overridden to `'bottom'`
- * so the popover opens BELOW the pin instead of left/right of it (which would push it
- * off-screen). The override is reactive: rotating/resizing across the 640px breakpoint
- * re-places an open popover live.
+ * UPopover anchoring for pin-attached panels (report view + composer): a virtual
+ * element from page coordinates, opened toward the caller's side or `'bottom'` on mobile.
  */
 import { computed, onScopeDispose, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
@@ -34,9 +26,9 @@ export function virtualPageAnchor(pageX: number, pageY: number): VirtualElement 
 }
 
 /**
- * Reactive `matchMedia('(max-width: 640px)')` match, updated live via a `change`
- * listener (cleaned up on scope dispose). Self-contained - no store/core imports, so
- * `composables/` stays a leaf for the dependency-cruiser layering rules.
+ * Reactive `matchMedia('(max-width: 640px)')` match, cleaned up on scope dispose.
+ * Self-contained - no store/core imports, so `composables/` stays a leaf for the
+ * dependency-cruiser layering rules.
  */
 function createIsMobile(): Ref<boolean> {
     const isMobile = ref(false)
@@ -63,10 +55,8 @@ export interface PinAnchorOptions {
 
 /**
  * Returns `{ reference, side }` computeds for a pin-anchored UPopover.
- * `reference` prefers a real `element`, else a virtual anchor from `coords`, else
- * `undefined` (popover falls back to its default anchor).
- * `side` is the caller's heuristic on desktop, forced to `'bottom'` on mobile so the
- * popover opens below the pin and stays on-screen.
+ * `reference` prefers a real `element`, else a virtual anchor from `coords`, else `undefined`.
+ * `side` is forced to `'bottom'` on mobile so the popover stays on-screen.
  */
 export function usePinAnchor(options: PinAnchorOptions) {
     const reference = computed<Element | VirtualElement | undefined>(() => {

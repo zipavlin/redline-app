@@ -10,11 +10,7 @@ export interface RequestOptions {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
-/**
- * Serialize grammar params into a query string. Uses append() so duplicate
- * keys (e.g. multiple include[] entries) are preserved. Values can be a
- * string or string[]; arrays produce repeated keys.
- */
+/** Serialize grammar params; append() keeps duplicate keys such as multiple include[] entries. */
 export function buildQuery(params: ListParams = {}): string {
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries(params)) {
@@ -38,10 +34,7 @@ export function buildQuery(params: ListParams = {}): string {
 }
 
 /**
- * Low-level fetch wrapper.
- * Applies the injected auth transport: cookie (credentials + X-Redline-CSRF on
- * non-GET) for same-origin, Bearer (Authorization header) for cloud.
- * Returns { ok, status, data }
+ * Low-level fetch wrapper that applies the injected auth transport; returns { ok, status, data }.
  */
 export class ApiClient {
     #baseUrl: string

@@ -4,9 +4,8 @@ import { mount } from '@vue/test-utils'
 import { usePinAnchor, type PinAnchorSide } from '@/composables/usePinAnchor'
 
 /**
- * Controllable matchMedia mock: a fake MediaQueryList whose `matches` we flip and
- * whose `change` listeners we notify, so the composable's reactive override can be
- * exercised (happy-dom's real matchMedia does not track window size changes).
+ * happy-dom's matchMedia never reacts to window size, so this fake flips `matches` and notifies
+ * its `change` listeners on demand.
  */
 function createMatchMediaMock(initialMatches = false) {
     let matches = initialMatches

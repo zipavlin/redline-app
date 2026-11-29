@@ -1,8 +1,4 @@
-/**
- * Host-registered section callbacks: names and ownership are enforced here;
- * size, depth and count limits belong to the server sanitiser. A broken
- * callback warns and the report still files.
- */
+/** Host-registered section callbacks: names and ownership are enforced here; size, depth and count limits belong to the server sanitiser. */
 
 type SystemCallback = (element: Element | null) => unknown
 

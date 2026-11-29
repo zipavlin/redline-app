@@ -16,7 +16,6 @@ const emit = defineEmits<{ done: [rect: CropRect]; back: []; cancel: [] }>()
 
 const { confirm } = useConfirm()
 
-// State
 const open = ref(true)
 const cropCanvasRef = ref<HTMLCanvasElement | null>(null)
 /**
@@ -31,14 +30,11 @@ let pendingCrop: CropRect | null = null
 let cropSvg: any = null
 let cropSvgCleanup: (() => void) | null = null
 
-// Watchers
 watch(cropCanvasRef, (canvas) => {
     if (canvas) _enter()
 }, { flush: 'post' })
 
 onUnmounted(() => _exit())
-
-// Functions
 
 function _enter() {
     const canvas = cropCanvasRef.value

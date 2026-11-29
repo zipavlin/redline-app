@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Presentational Trello-style member picker: search, the current report members
- * with per-row remove, and the candidates as click-to-add rows. Knows nothing
- * about the API - parents own data and mutations.
+ * Trello-style member picker: search, the current report members with per-row remove,
+ * and the candidates as click-to-add rows. Presentational - parents own data and
+ * mutations.
  */
 import { computed, ref } from 'vue'
 import type { Member } from '@/resources/report/model'
@@ -27,17 +27,14 @@ const emit = defineEmits<{
     remove: [member: Member]
 }>()
 
-// State
 const query = ref('')
 
-// Computed
 const filteredMembers = computed(() => filterByName(props.members))
 const filteredCandidates = computed(() =>
     filterByName(props.candidates).filter(member => member.id !== props.authorId),
 )
 const isEmpty = computed(() => !filteredMembers.value.length && !(props.canEdit && filteredCandidates.value.length))
 
-// Functions
 function filterByName(members: Member[]): Member[] {
     const needle = query.value.trim().toLowerCase()
     if (!needle) return members

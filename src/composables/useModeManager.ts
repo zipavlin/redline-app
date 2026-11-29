@@ -1,9 +1,6 @@
 /**
- * Mode manager - orchestrates the widget's capture modes (pin/annotation/video).
- *
- * PinCapture needs the capture-overlay DOM nodes. In the Shadow DOM they can't be
- * found with document.getElementById, so the root passes a `resolveOverlay` getter
- * that returns the PinOverlay component's exposed elements.
+ * Orchestrates the widget's capture modes (pin/annotation/video).
+ * resolveOverlay exists because Shadow DOM nodes can't be found with document.getElementById.
  */
 import { markRaw } from 'vue'
 import { useStore } from '@/composables/useStore'
@@ -23,7 +20,6 @@ export function useModeManager(resolveOverlay: () => OverlayEls | null) {
     const store = useStore<WidgetStore>()
     const toast = useToast()
 
-    // Functions
     async function activatePin() {
         if (!_ensureAuth(activatePin)) return
         if (store.mode === 'pin') {

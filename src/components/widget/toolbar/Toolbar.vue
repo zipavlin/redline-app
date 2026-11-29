@@ -56,7 +56,6 @@ const logoLabel = computed(() =>
     >
         <Transition name="rl-hint">
             <div v-if="store.auth.user && store.settings.expanded" class="flex flex-col items-center gap-2 rounded-full p-1 bg-default shadow-lg border border-default">
-                <!-- Action buttons -->
                 <div class="bg-elevated rounded-full flex flex-col gap-1">
                     <UTooltip text="Comment" :kbds="['ALT', 'C']" :content="{ side, sideOffset: 10 }" :ui="{ content: 'px-1' }" arrow>
                         <UButton
@@ -95,9 +94,7 @@ const logoLabel = computed(() =>
                     </UTooltip>
                 </div>
 
-                <!-- Filter & Menu -->
                 <div class="flex flex-col items-center gap-1">
-                    <!-- Filter -->
                     <UTooltip :text="store.filter.type === 'all' ? 'Show unresolved only' : 'Show all reports'" :content="{ side, sideOffset: 10 }" :ui="{ content: 'px-1' }" arrow>
                         <UButton
                             size="lg"
@@ -112,7 +109,6 @@ const logoLabel = computed(() =>
                         />
                     </UTooltip>
 
-                    <!-- Menu -->
                     <ToolbarMenu />
                 </div>
             </div>

@@ -2,11 +2,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { reactive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 
-/**
- * Nuxt UI components are auto-imported (unplugin), so name-based stubs cannot
- * replace them - the shared auth harness mocks the package subpaths instead
- * (see tests/support/auth.ts).
- */
+/** Nuxt UI components cannot be name-stubbed, so the package subpaths are module-mocked instead. */
 vi.mock('@nuxt/ui/components/Modal.vue', () => ({
     default: {
         name: 'UModal',

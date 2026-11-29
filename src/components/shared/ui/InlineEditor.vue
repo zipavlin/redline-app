@@ -1,15 +1,7 @@
 <script setup lang="ts">
 /**
- * Inline body editor - the shared edit chrome around the pure Editor input.
- *
- * Composes the shared rich-text Editor (a pure v-model input) with the edit
- * affordances: a cancel + save action row under the editor (no header), where
- * Save is disabled while the editor is empty or a save is in flight. Used to
- * edit report/comment bodies in place (author-only) on both surfaces.
- *
- * The model is internal: the component is seeded from `initial` on mount and
- * reports the result via `save(html)` - the host owns the mutation. Hosts may fill
- * the optional `data` slot to render per-type edit cards between editor and actions.
+ * Inline body editor: seeds from `initial` on mount, emits `save(html)` or
+ * `cancel`; the host owns the mutation.
  */
 import { computed, ref } from 'vue'
 import Editor from '@/components/shared/ui/Editor.vue'
@@ -30,10 +22,7 @@ const emit = defineEmits<{ save: [html: string]; cancel: [] }>()
 
 const body = ref(props.initial)
 
-/**
- * Empty check via the editor's exposed `isEmpty` so Save disables reactively
- * with the exact same source the Ctrl/⌘+Enter submit guard uses.
- */
+/** Empty check from the editor's exposed `isEmpty`, the same source the submit guard uses. */
 const editorEl = ref<{ isEmpty: boolean } | null>(null)
 const isEmpty = computed(() => editorEl.value?.isEmpty ?? true)
 

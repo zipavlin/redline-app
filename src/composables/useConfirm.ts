@@ -1,8 +1,4 @@
-/**
- * Programmatic confirm dialog - a reactive singleton consumed by <ConfirmDialog>
- * (rendered once at the widget root). `confirm()` returns a promise that resolves
- * true/false when the user responds.
- */
+/** Programmatic confirm dialog: a reactive singleton consumed by <ConfirmDialog> at the widget root. */
 import { ref } from 'vue'
 
 export interface ConfirmRequest {

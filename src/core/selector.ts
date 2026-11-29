@@ -1,12 +1,6 @@
-/**
- * DOM selector generation and resolution. Browser I/O (reads the live DOM), so it
- * lives in core/, not domain/.
- */
+/** DOM selector generation and resolution; reads the live DOM, so it lives in core/. */
 
-/**
- * Resolves a selector produced by getCssSelector(). Handles plain CSS selectors
- * and the prefixed formats used by the XPath, index-path, and ordinal passes.
- */
+/** Resolves a selector from getCssSelector(), including its xpath::/path::/ordinal:: prefixed forms. */
 export function resolveSelector(sel: string | null | undefined, doc: Document = document): Element | null {
     if (!sel) return null
     try {
@@ -30,10 +24,8 @@ export function resolveSelector(sel: string | null | undefined, doc: Document = 
 }
 
 /**
- * Pass 1 - CSS tag:nth-of-type
- * Walks up the DOM building tag-specific selectors. nth-of-type counts only
- * same-tag siblings, matching how the index is computed. Produces compact,
- * human-readable selectors; most elements stop here.
+ * Pass 1 - CSS tag:nth-of-type. Most elements stop here; nth-of-type counts only
+ * same-tag siblings, matching how the index is computed.
  */
 export function buildNthOfType(el: Element, doc: Document): string {
     const parts: string[] = []
@@ -55,9 +47,7 @@ export function buildNthOfType(el: Element, doc: Document): string {
 }
 
 /**
- * Pass 2 - CSS *:nth-child
- * Same walk but emits *:nth-child(n) at every level using the element's
- * absolute position among all siblings, bypassing tag filtering entirely.
+ * Pass 2 - CSS *:nth-child at every level, bypassing tag filtering entirely.
  */
 export function buildNthChild(el: Element, doc: Document): string {
     const parts: string[] = []
@@ -75,9 +65,8 @@ export function buildNthChild(el: Element, doc: Document): string {
 }
 
 /**
- * Pass 3 - attribute anchor
- * Scans the element for any attribute (data-*, name, aria-label) whose value
- * makes it uniquely selectable with a single [attr="val"] rule.
+ * Pass 3 - attribute anchor: the first attribute whose value selects only this
+ * element with a single [attr="val"] rule.
  */
 export function buildAttributeAnchor(el: Element, doc: Document): string | null {
     const PRIORITY = ['data-id', 'data-testid', 'data-cy', 'data-qa', 'name', 'aria-label']
@@ -102,10 +91,8 @@ export function buildAttributeAnchor(el: Element, doc: Document): string | null 
 }
 
 /**
- * Pass 4 - XPath *[n] absolute position
- * Builds an XPath expression using absolute child-position steps (*[n]).
- * Anchors to the nearest ancestor with an id when available. Evaluated via
- * document.evaluate(); returned as "xpath::<expr>" for resolveSelector().
+ * Pass 4 - XPath *[n] absolute position, anchored to the nearest ancestor with an
+ * id; returned as "xpath::<expr>" for resolveSelector().
  */
 export function buildXPath(el: Element, doc: Document): string {
     const parts: string[] = []
@@ -129,10 +116,8 @@ export function buildXPath(el: Element, doc: Document): string {
 }
 
 /**
- * Pass 5 - DOM index path
- * Records each step as a zero-based children[] index from documentElement
- * down to el. Resolution traverses element.children[n] directly - no CSS
- * or XPath engine involved. Returned as "path::n,n,n" for resolveSelector().
+ * Pass 5 - DOM index path: zero-based children[] steps from documentElement down
+ * to el, so resolution involves no CSS or XPath engine. Returned as "path::n,n,n".
  */
 export function buildIndexPath(el: Element, doc: Document): string {
     const indices: number[] = []
@@ -145,10 +130,8 @@ export function buildIndexPath(el: Element, doc: Document): string {
 }
 
 /**
- * Pass 6 - TreeWalker ordinal
- * Last resort: assigns el its zero-based DFS index across all elements
- * (querySelectorAll('*')). Always unique but sensitive to any DOM mutation.
- * Returned as "ordinal::n" for resolveSelector().
+ * Pass 6 - TreeWalker ordinal: last resort, always unique but sensitive to any DOM
+ * mutation. Returned as "ordinal::n".
  */
 export function buildOrdinal(el: Element, doc: Document): string | null {
     const idx = [...doc.querySelectorAll('*')].indexOf(el)

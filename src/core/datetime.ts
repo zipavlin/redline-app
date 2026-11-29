@@ -1,6 +1,5 @@
-// Date/time formatting - pure (Date/Intl only, no DOM). Shared by widget + dashboard.
+// Date/time formatting - pure (Date/Intl only, no DOM).
 
-// Human-readable relative time ("Just now", "3 min ago", …) from an ISO timestamp.
 export function getRelativeTime(iso?: string | undefined): string {
     if (!iso) {
         return ''
@@ -17,7 +16,6 @@ export function getRelativeTime(iso?: string | undefined): string {
     return new Date(iso).toLocaleDateString()
 }
 
-// Formats an ISO timestamp via Intl.DateTimeFormat. Defaults to "12 Jun 2025, 14:30" style.
 export function getFormattedDatetime(
     iso?: string | undefined,
     locale = 'en-GB',
@@ -29,7 +27,6 @@ export function getFormattedDatetime(
     return new Intl.DateTimeFormat(locale, format).format(new Date(iso))
 }
 
-// Formats a total-seconds count as "MM:SS" (e.g. 90 → "01:30").
 export function getFormattedSeconds(totalSeconds: number): string {
     const pad = (n: number): string => String(n).padStart(2, '0')
     return `${pad(Math.floor(totalSeconds / 60))}:${pad(totalSeconds % 60)}`

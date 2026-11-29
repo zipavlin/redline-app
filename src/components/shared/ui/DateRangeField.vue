@@ -1,9 +1,7 @@
 <script setup lang="ts">
 /**
- * A date-range picker: a trigger button showing the selected range that opens a
- * popover with a two-month UCalendar in range mode. Talks to the parent in plain
- * ISO `YYYY-MM-DD` strings (matching the dashboard filter store / API params),
- * converting to/from `@internationalized/date` internally.
+ * Date-range picker taking an ISO `YYYY-MM-DD` pair (the store / API shape) and
+ * converting to `@internationalized/date` internally.
  */
 import { computed } from 'vue'
 import { CalendarDate, DateFormatter, getLocalTimeZone, parseDate, type DateValue } from '@internationalized/date'

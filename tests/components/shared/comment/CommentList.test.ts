@@ -22,10 +22,8 @@ const comment: Comment = {
 }
 
 /**
- * Stubs - only explicitly-imported components can be stubbed by name in this env;
- * auto-imported Nuxt UI components (UTimeline/UTooltip) render for real, so the
- * mount is wrapped in TooltipProvider (same pattern as Donut.test.ts) and the
- * assertions target the scoped-slot content, not UTimeline's own DOM.
+ * Only explicitly-imported components can be stubbed by name here; Nuxt UI auto-imports render
+ * for real, so assertions target the scoped-slot content, not UTimeline's own DOM.
  */
 const PopoverMenuStub = defineComponent({
     name: 'PopoverMenu',

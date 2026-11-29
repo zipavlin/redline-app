@@ -80,8 +80,6 @@ describe('useWidgetStore', () => {
         expect(store.report.activeEl).toBeNull()
     })
 
-    // Load reports.
-
     it('loads reports and decorates them with page-pixel pin coordinates', async () => {
         setScrollSize(800, 600)
         const redline = createRedline()
@@ -144,8 +142,6 @@ describe('useWidgetStore', () => {
         expect(store.report.loaded).toBe(false)
         expect(store.report.list).toEqual([])
     })
-
-    // Open report.
 
     it('sets active immediately from the initial data before the detail arrives', async () => {
         const redline = createRedline()
@@ -273,8 +269,6 @@ describe('useWidgetStore', () => {
         expect(store.report.active?.element).toBeNull()
     })
 
-    // Focus report.
-
     it('fetches and appends a missing report, scrolls to its pin, and opens it', async () => {
         setScrollSize(800, 600)
         const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -353,8 +347,6 @@ describe('useWidgetStore', () => {
         expect(store.report.activeEl).toBe(pinEl)
     })
 
-    // Delete report.
-
     it('removes the deleted report from the list and clears active when it is active', async () => {
         const redline = createRedline()
         redline.api.report.destroy.mockResolvedValue({ ok: true, status: 200, data: null })
@@ -405,8 +397,6 @@ describe('useWidgetStore', () => {
         expect(store.report.list).toHaveLength(1)
     })
 
-    // Change status.
-
     it('merges the new status into the active report and the list row on success', async () => {
         const redline = createRedline()
         redline.api.report.status.mockResolvedValue({ ok: true, status: 200, data: { id: '1', status: 'resolved' } })
@@ -451,8 +441,6 @@ describe('useWidgetStore', () => {
         expect(store.report.active?.status).toBe('new')
         expect(store.report.list[0].status).toBe('new')
     })
-
-    // URL deep-link sync (watchers + _syncUrlParam).
 
     it('writes the active report id into redline-report and removes it on close', async () => {
         const redline = createRedline()
@@ -580,8 +568,6 @@ describe('useWidgetStore', () => {
         store.activateSession({ id: 'u2', name: 'Bob', email: 'bob@example.com', role: 'reporter' })
         await vi.waitFor(() => expect(redline.api.report.aggregate).toHaveBeenCalledTimes(2))
     })
-
-    // Refresh unresolved count.
 
     it('updates unresolvedCount from the aggregate response', async () => {
         const redline = createRedline()

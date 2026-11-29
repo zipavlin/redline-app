@@ -1,10 +1,4 @@
-/**
- * Priority presentation metadata - shared by widget + dashboard.
- * `color` maps a priority to a Nuxt UI color (UBadge/UButton etc.);
- * `dot` is a Tailwind bg utility for filter/legend dots.
- * Order matches ascending severity (low -> critical); there is no transition
- * graph or role logic - any value is settable at any time.
- */
+/** Ascending severity order (low -> critical); no transition graph - any value is settable at any time. */
 
 export const PRIORITIES = ['low', 'normal', 'high', 'critical'] as const
 export type Priority = (typeof PRIORITIES)[number]

@@ -3,14 +3,9 @@ import vue from '@vitejs/plugin-vue'
 import ui from '@nuxt/ui/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-// Two IIFE bundles from one config. Dev (`vite`) serves BOTH entries as ESM from a
-// single process - no lib/IIFE constraint applies. Build runs twice, once per target
-// (REDLINE_TARGET=widget|dashboard), because lib+IIFE allows only one entry per pass.
-//
-// The widget entry compiles its root as a Vue Custom Element (Shadow DOM) and needs no
-// router; the dashboard is a mounted SPA with vue-router. Nuxt UI's `ui()` plugin bundles
-// Tailwind processing (@tailwindcss/vite), auto-imports `U*` components, and generates the
-// component type declarations.
+// Two IIFE bundles from one config: build runs twice, once per target
+// (REDLINE_TARGET=widget|dashboard), because lib+IIFE allows one entry per pass. Dev
+// (`vite`) serves both entries as ESM from one process.
 const TARGETS = {
     widget: {
         entry:       'src/widget.ts',
@@ -198,8 +193,7 @@ export default defineConfig(({ mode }) => {
             'process.env.NODE_ENV': JSON.stringify(mode),
         },
         test: {
-            // Logic-only unit tests (utils / store slices / identity). Reuses the
-            // '@' alias above; happy-dom covers location/cookie/localStorage access.
+            // happy-dom covers the location/cookie/localStorage access the tests need.
             environment: 'happy-dom',
             globals: true,
             include: ['tests/**/*.test.{js,ts}'],

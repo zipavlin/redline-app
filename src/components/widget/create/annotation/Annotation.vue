@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/**
- * Annotation toolbar - a single fixed top bar (tools + color + actions) shown
- * while drawing on the page. Drives the framework-agnostic AnnotationCapture.
- */
+/** Annotation toolbar: a single fixed top bar shown while drawing on the page. */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useStore } from '@/composables/useStore'
@@ -16,7 +13,6 @@ const emit = defineEmits<{ continue: []; cancel: [] }>()
 const { confirm } = useConfirm()
 const store = useStore<WidgetStore>()
 
-// State
 /**
  * Scroll lock is owned by the parent (CreateAnnotation, via useScrollLock) so it can
  * persist through the crop/describe steps after this toolbar unmounts; the toggle here
@@ -26,14 +22,11 @@ const scrollLocked = defineModel<boolean>('scrollLocked', { default: true })
 const activeTool = ref<string | null>(null)
 const activeColor = ref<string | null>(null)
 
-// Computed
 // Place the toolbar on the same vertical edge as the widget toolbar (mirrors Toolbar.vue).
 const placementClass = computed(() => (store.settings.position.startsWith('top-') ? 'top-4' : 'bottom-4'))
 
 onMounted(() => _enter())
 onUnmounted(() => _exit())
-
-// Functions
 
 function _enter() {
     setColor(COLORS[0])
@@ -97,7 +90,6 @@ function _onKeyDown(e: KeyboardEvent) {
         :class="['fixed left-1/2 -translate-x-1/2 flex flex-wrap items-center gap-2 p-1 bg-default rounded-xl shadow-lg border border-default pointer-events-auto', placementClass]"
     >
         <div class="flex items-center">
-            <!-- Select / Erase -->
             <div class="flex items-center gap-1">
                 <UTooltip text="Select" placement="bottom" arrow>
                     <UButton
@@ -119,9 +111,7 @@ function _onKeyDown(e: KeyboardEvent) {
                 </UTooltip>
             </div>
 
-            <!-- Annotation tools -->
             <div class="bg-elevated rounded-full flex gap-1">
-                <!-- Draw group -->
                 <PopoverMenu
                     placement="bottom"
                     tooltip="Freehand / highlight"
@@ -147,7 +137,6 @@ function _onKeyDown(e: KeyboardEvent) {
                 },
             ]" />
 
-                <!-- Arrow/Line group -->
                 <PopoverMenu
                     placement="bottom"
                     tooltip="Arrow / line"
@@ -173,7 +162,6 @@ function _onKeyDown(e: KeyboardEvent) {
                 },
             ]"/>
 
-                <!-- Text -->
                 <UTooltip text="Text" placement="bottom" arrow>
                     <UButton
                         square
@@ -186,7 +174,6 @@ function _onKeyDown(e: KeyboardEvent) {
                     />
                 </UTooltip>
 
-                <!-- Shape group -->
                 <PopoverMenu
                     placement="bottom"
                     tooltip="Rect / circle"
@@ -215,9 +202,7 @@ function _onKeyDown(e: KeyboardEvent) {
         </div>
 
         <div class="flex items-center">
-            <!-- Color & Actions -->
             <div class="flex items-center gap-1">
-                <!-- Color -->
                 <PopoverMenu placement="bottom" :items="COLORS.map((color) => {
                 return {
                     icon: color.value,
@@ -249,7 +234,6 @@ function _onKeyDown(e: KeyboardEvent) {
                     </template>
                 </PopoverMenu>
 
-                <!-- Actions -->
                 <UTooltip text="Undo" placement="bottom" arrow>
                     <UButton
                         square

@@ -11,10 +11,7 @@ export function makeAuthApi(client: ApiClient) {
         refresh: (): Promise<ApiResult<AuthSuccess>> => client.get<AuthSuccess>('auth/refresh'),
         logout: (): Promise<ApiResult<null>> => client.delete<null>('auth'),
 
-        /**
-         * Password reset (self-service). forgotPassword emails a signed link;
-         * resetPassword re-POSTs that link's signed query + the new password.
-         */
+        /** Password reset: resetPassword re-POSTs the signed query from the emailed link. */
         forgotPassword: (email: string): Promise<ApiResult<unknown>> => client.post('auth/forgot-password', { email }),
         resetPassword: (signedQuery: string, password: string): Promise<ApiResult<unknown>> =>
             client.post(`auth/reset-password?${signedQuery}`, { password }),

@@ -12,7 +12,6 @@ const { api, config } = useRedline()
 const store = useStore()
 const toast = useToast()
 
-// State
 const email = ref(identity.getUser()?.email ?? '')
 const password = ref('')
 const rememberMe = ref(identity.isRememberMe())
@@ -21,7 +20,6 @@ const fieldErrors = reactive<ApiFieldErrors>({ email: [], password: [] })
 const summary = ref('')
 const pending = ref(false)
 
-// Computed
 const open = computed(() => store.auth.callback !== null && store.auth.authView === 'login')
 const isSessionMode = computed(() => (config as { loginMode?: string }).loginMode === 'session')
 const mailConfigured = computed(() => Boolean((config as { mailConfigured?: boolean })?.mailConfigured))
@@ -29,15 +27,11 @@ const surface = computed(() => (config as { surface?: 'widget' | 'dashboard' }).
 const canRegister = computed(() => Boolean((config as { canRegister?: boolean }).canRegister))
 const isWidget = computed(() => surface.value === 'widget')
 
-/**
- * Session mode has no credential form - the modal only tells the visitor to sign
- * in to the host application.
- */
+/** Session mode has no credential form - the modal only points at the host application. */
 const description = computed(() =>
     isSessionMode.value ? 'Authentication is handled by the host application' : 'Enter your credentials to continue',
 )
 
-// Watchers
 watch([email, password], () => {
     fieldErrors.email = []
     fieldErrors.password = []
@@ -45,11 +39,9 @@ watch([email, password], () => {
     pending.value = false
 })
 
-// Functions
 /**
- * Nuxt UI v4: UFormField `error` is `boolean | string` - a raw `string[]` would
- * be an EMPTY ARRAY which is TRUTHY and would wrongly mark the field invalid,
- * so always pass a joined string or `false`.
+ * UFormField `error` is `boolean | string`: a joined string or `false`, since an empty
+ * array is truthy and would wrongly mark the field invalid.
  */
 function fieldError(field: keyof ApiFieldErrors): string | false {
     return fieldErrors[field].join(' ') || false

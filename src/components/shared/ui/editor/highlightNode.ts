@@ -5,9 +5,9 @@ import { canonicalText } from '@/core/text-selection'
 import HighlightNodeView from '@/components/shared/ui/editor/HighlightNodeView.vue'
 
 /**
- * Quoted page text as an atom node. `text` is the matching truth (the exact page text),
- * `occurrence` disambiguates repeats inside the report's element. It serializes to the
- * allowlisted wire form so the body round-trips without a separate `data` column.
+ * Quoted page text as an atom node. `text` is the exact page text and `occurrence`
+ * disambiguates repeats; it serializes to the allowlisted wire form so the body
+ * round-trips without a separate `data` column.
  */
 export const HighlightNode = Node.create({
     name: 'highlight',

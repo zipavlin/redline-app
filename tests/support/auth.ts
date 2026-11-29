@@ -1,16 +1,6 @@
 /**
- * Shared mount harness for the auth UI slice (AuthLogin / AuthRegister tests).
- *
- * Nuxt UI components are auto-imported by unplugin-vue-components, so VTU
- * `stubs` and global component registration cannot replace them in this env
- * (see the note in CommentList.test.ts: "only explicitly-imported components
- * can be stubbed by name"). Instead each U* component module is mocked at its
- * package subpath (`@nuxt/ui/components/*.vue`) with a v-model aware stand-in;
- * the factories are self-contained so vitest's hoisting cannot break them.
- * `useToast` is mocked the same way, both module paths pointing at one shared
- * `toast` spy (cleared by `vi.restoreAllMocks()` in `afterEach`).
- *
- * State factories are fresh per call - never share a store/api between tests.
+ * Auto-imported Nuxt UI components cannot be stubbed by name here, so each U* module is mocked
+ * at its package subpath; state factories are fresh per call.
  */
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { vi } from 'vitest'
@@ -111,8 +101,6 @@ vi.mock('@nuxt/ui/components/SelectMenu.vue', () => ({
 /** Shared toast spy - import from here to assert `toast.add` calls. */
 export const toast = toastSpy
 
-// State factories (fresh per call).
-
 export const defaultUser = { id: 'u1', name: 'Ada', email: 'ada@test.dev', role: 'reporter' }
 
 /** Fresh login success payload per call - never reuse a shared object. */
@@ -140,8 +128,6 @@ export function createAuthApi() {
         },
     }
 }
-
-// Mount and cleanup.
 
 /**
  * Invariant: wrappers are only unmounted here - every test file importing this
@@ -226,14 +212,10 @@ export function mountAuthRegister(options: MountAuthRegisterOptions = {}) {
     return { wrapper, store, api }
 }
 
-// Small interaction/state helpers.
-
-/** Action-oriented locator: the first `<button>` whose text contains `label`. */
 export function findButton(wrapper: VueWrapper, label: string) {
     return wrapper.findAll('button').find(button => button.text().includes(label))
 }
 
-/** Controllable promise for asserting in-flight state (loading/guards). */
 export function deferred<T = unknown>() {
     let resolve!: (value: T) => void
     let reject!: (reason?: unknown) => void
@@ -244,7 +226,6 @@ export function deferred<T = unknown>() {
     return { promise, resolve, reject }
 }
 
-/** Seed localStorage identity/preferences before mounting. */
 export function seedIdentity({ email, rememberMe }: { email?: string; rememberMe?: boolean } = {}): void {
     if (email) {
         localStorage.setItem('redline_name', 'Ada')

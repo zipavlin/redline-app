@@ -47,6 +47,13 @@ describe('extractMentionUserIds', () => {
         expect(extractMentionUserIds(html)).toEqual(['u2', 'u1'])
     })
 
+    it('reads identity from the data-id attribute only, never from the label', () => {
+        const html =
+            '<span data-type="mention" data-id="real" data-label="Ada data-id=\'OTHER\'">' +
+            "@Ada data-id='OTHER'</span>"
+        expect(extractMentionUserIds(html)).toEqual(['real'])
+    })
+
     it('ignores spans that are not mention nodes', () => {
         const html =
             '<span data-id="u1">plain</span>' +

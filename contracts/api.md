@@ -34,6 +34,13 @@ ID format: UUID strings for all resources.
   `data-type|data-id|data-label|data-mention-suggestion-char|class`, and a
   `blockquote` carrying only `data-redline-highlight|data-occurrence`; links
   forced `target=_blank rel=noopener noreferrer`).
+- Mention span: `<span data-type="mention" data-id="{uuid}" data-label="Ada Lovelace">@Ada Lovelace</span>`.
+  The attributes are separate: `data-type` marks the node, `data-id` is the
+  user UUID (identity), `data-label` is decoration only. A label that looks like
+  an attribute never becomes one and never changes identity; no other stored
+  attribute carries meaning (`data-mention-suggestion-char` and `class` may be
+  present as editor output - ignore them). Consumers read the attribute map,
+  never the tag text.
 - Highlight block: the body may contain
   `<blockquote data-redline-highlight="…" data-occurrence="n">…</blockquote>`.
   `data-redline-highlight` holds the matched page text (a valueless flag is

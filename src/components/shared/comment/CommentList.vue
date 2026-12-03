@@ -25,10 +25,13 @@ const props = withDefaults(defineProps<{
     comments?: Comment[]
     reportId?: string
     user?: CommentAuthContext | null
+    /** Archived reports are frozen: render the thread without its write affordances. */
+    readOnly?: boolean
 }>(), {
     comments: () => [],
     reportId: '',
     user: null,
+    readOnly: false,
 })
 
 const toast = useToast()
@@ -62,8 +65,8 @@ const items = computed<CommentTimelineItem[]>(() =>
         description: item.body,
         avatar: { alt: item.author?.name ?? '?' },
         comment: item,
-        canEdit: !!props.user && props.user.id === item.author?.id,
-        canDelete: !!props.user && (props.user.isAdmin || props.user.id === item.author?.id),
+        canEdit: !props.readOnly && !!props.user && props.user.id === item.author?.id,
+        canDelete: !props.readOnly && !!props.user && (props.user.isAdmin || props.user.id === item.author?.id),
     })),
 )
 

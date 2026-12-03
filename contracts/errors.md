@@ -24,7 +24,7 @@ a top-level `message` is used as a summary fallback.
 | 200 | OK | resource / `{ "ok": true }` / `{ "user": ... }` |
 | 201 | Created | created resource row (report, comment, screenshot, video, user) |
 | 202 | Accepted - pending | `{ "errors": ["..."], "pending": true }` (register/login pending approval/verification) |
-| 204 | No content | empty body (deletes) |
+| 204 | No content | empty body (no resource returned) |
 | 400 | - | not used by the API |
 | 401 | not used by the API (v3) | removed from the Redline surface - the only 401 anywhere is the MCP route's bearer challenge (browser-inert, see `mcp.md`) |
 | 403 | Forbidden / feature / origin / policy / **Authentication denied (v3)** | plain `{ "message": "..." }` or auth-controller `{ "errors": [...], "pending": ... }`; authentication-denied 403s add `{ "error": "unauthenticated" }` |

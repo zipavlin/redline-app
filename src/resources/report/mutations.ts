@@ -87,16 +87,37 @@ export function useUpdateReportBodyMutation() {
     })
 }
 
-export function useDeleteReportMutation() {
+/** DELETE archives the report: the row leaves the working list and can be restored later. */
+export function useArchiveReportMutation() {
     const api = useApi()
     const qc = useQueryClient()
     return useMutation({
         mutationFn: async (id: string): Promise<void> => {
             const res = await api.report.destroy(id)
-            if (!res.ok) throw new Error('Failed to delete report')
+            if (!res.ok) throw new Error('Failed to archive report')
         },
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: reportKeys.lists() })
+            qc.invalidateQueries({ queryKey: reportKeys.aggregates() })
+        },
+    })
+}
+
+/** POST report/{id}/restore returns the fresh row, merged into Pinia like the status response. */
+export function useRestoreReportMutation() {
+    const api = useApi()
+    const qc = useQueryClient()
+    const store = useStore<SharedStore & ReportStoreLike>()
+    return useMutation({
+        mutationFn: async (id: string): Promise<Report> => {
+            const res = await api.report.restore(id)
+            if (!res.ok) throw new Error('Failed to restore report')
+            return res.data
+        },
+        onSuccess: (data, id) => {
+            mergeReportIntoStore(store, data, id)
+            qc.invalidateQueries({ queryKey: reportKeys.lists() })
+            qc.invalidateQueries({ queryKey: reportKeys.detail(id) })
             qc.invalidateQueries({ queryKey: reportKeys.aggregates() })
         },
     })

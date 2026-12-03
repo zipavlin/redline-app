@@ -298,23 +298,32 @@ Grammar: `filter[]` `include[]` `sort[]` `paginate[]`. Any authenticated user
 sees all reports unless `filter[mine]=1`; a guest sees only its own reports.
 
 Response: pagination envelope; each row base = `id`, `status`, `priority`
-(default `"normal"`), `due_at` (`null` when unset), `created_at`. `priority` and
-`due_at` are base-row fields, never include-gated. `due_at` is always serialized as
+(default `"normal"`), `due_at` (`null` when unset), `deleted_at` (`null` while
+live), `created_at`. `priority`, `due_at` and `deleted_at` are base-row fields,
+never include-gated. `due_at` is always serialized as
 the true UTC instant (RFC3339 with `Z`) regardless of the host application's
-configured timezone. `body`, `title`, `pin`, `element`, `url`, `location`, `system`, `author`,
+configured timezone, and `deleted_at` is a true UTC instant too. `body`,
+`title`, `pin`, `element`, `url`, `location`, `system`, `author`,
 `screenshot`, `video`, `comments`, `*_count`/`*_exists` projections are
-include-gated.
+include-gated. Archived reports are excluded unless the caller sends
+`filter[archived]=1` (see the report query schema).
 
 ### GET /report/aggregate - cookie | bearer
 Grammar: `filter[]` + `aggregate[]` + `group_by[]`. Used for dashboard/widget
 tab counts - typically sent **without** `filter[status]` so counts stay stable.
-The guest's own-report scope applies to the counts and `group_by[]` too.
+The guest's own-report scope applies to the counts and `group_by[]` too, and
+archived reports are excluded from the counts and the groupings unless
+`filter[archived]=1` is sent - the same two-state filter as the list.
 
 ### GET /report/{report} - cookie | bearer
 Grammar: `include[]`. **Side effect:** viewing a `new` report as a developer/
-admin sets it to `noticed` (auto-acknowledge). `system` is include-only and
-developer-only (see `system.md`); `browser.user_agent` is always stripped,
-even for developers.
+admin sets it to `noticed` (auto-acknowledge). A report archived by `DELETE`
+still resolves here - id reads are not filtered by the archive state - with its
+comments, members and media reachable as before and its stored events still
+pointing at it, and the auto-acknowledge side effect does not fire on an
+archived report. `system` is
+include-only and developer-only (see `system.md`); `browser.user_agent` is
+always stripped, even for developers.
 
 ### POST /report - cookie | bearer
 Body:
@@ -340,7 +349,8 @@ Body:
   owns and rewrites it).
 - `201` - the created report row (`fresh()->toArray()`): `id`, `status: "new"`,
   `priority` (the submitted value, or `"normal"` when omitted),
-  `due_at` (the submitted value, or `null` when omitted), `author_id`,
+  `due_at` (the submitted value, or `null` when omitted), `deleted_at`
+  (`null` on create), `author_id`,
   `url`, `location`, `body`, `pin`, `element`,
   `created_at`, `updated_at` - plus `system` only when the caller is a
   developer, through the developer-gated projection of `system.md` (a
@@ -359,7 +369,33 @@ Body: `body` (required, sanitized). `200` - updated row (fresh, no includes;
 `403` if not the author.
 
 ### DELETE /report/{report} - cookie | bearer (owner or admin)
-Also deletes the stored screenshot/video files. `204` no content.
+Archives the report. The row stays, marked by `deleted_at`; its comments,
+members and media stay reachable on every direct read - `GET
+/report/{report}`, the nested comment/screenshot/video endpoints, and MCP
+`report_get` alike - and its stored activity events keep pointing at the row
+(this surface exposes no events endpoint). No media file is deleted and no
+snapshot is written onto its events.
+The path, the gate and the status code do not change, and a repeat DELETE on an
+archived report stays `204`. The archive is core behaviour: no feature flag, no
+second DELETE semantics.
+
+Archived rows are out of every working view - lists, aggregates and status
+counts exclude them unless the caller asks with `filter[archived]=1` (see the
+report query schema and `query-grammar.md`). An archived report is read-only
+until restored: any write against it answers `403`.
+
+`204` no content.
+
+### POST /report/{report}/restore - cookie | bearer (owner or admin, the same gate as DELETE)
+Returns an archived report to the working list: `deleted_at` goes back to
+`null` and the report is in every list and aggregate again. No body. The gate is
+the archive's own - whoever may archive may restore - so the operation inventory
+does not grow. Follows the POST-action shape of `move` and `approve`.
+
+- `200` - the fresh report row (no includes, as `PATCH /report/{report}` returns
+  it), always carrying `deleted_at`: `null` once restored.
+- `200` - no-op on a live report: the row comes back unchanged.
+- `403` - the caller is neither the report's owner nor an admin.
 
 ### POST /report/{report}/member - cookie | bearer (developer+ or author)
 Adds members to the report. Body: `{ "user_ids": ["<uuid>", ...] }` - required
@@ -445,7 +481,10 @@ server-side (`Carbon::parse()->utc()`), so the stored value is always UTC.
   `none` = no `due_at` and is NOT status-scoped; unknown value 422s), `due_at`
   (raw date ops incl. `from`/`to`/`null`/`not_null`; values must be `Y-m-d` or
   `Y-m-d H:i:s`, NOT full ISO-8601 - pre-existing lexical-compare behavior;
-  power-user surface the UI never sends), `member` (eq/not/in/not_in/exists
+  power-user surface the UI never sends), `archived` (bare `=` only, two
+  states: absent or `=0` returns live reports only - the default - and `=1`
+  returns archived reports only; `:not`, `:not_in` and every other operator,
+  and any value other than `0`/`1`, 422), `member` (eq/not/in/not_in/exists
   resolving to `members.id`: `filter[member]=<uuid>` (bare relation ==
   `members.id`), `filter[member:in]=<uuid>,<uuid>` (comma-separated OR),
   `filter[member:exists]=1|0` (1/true or 0/false only, anything else 422s) -

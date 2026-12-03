@@ -37,11 +37,12 @@ vi.mock('@/composables/useStore', () => ({
     useStore: () => mockStore,
 }))
 
-import { useUpdateReportBodyMutation, useDeleteReportMutation, useReportPriorityMutation, useReportDueMutation, dueMutationError } from '@/resources/report/mutations'
+import { useUpdateReportBodyMutation, useArchiveReportMutation, useRestoreReportMutation, useReportPriorityMutation, useReportDueMutation, dueMutationError } from '@/resources/report/mutations'
 
 interface Mutations {
     updateBody: ReturnType<typeof useUpdateReportBodyMutation>
-    deleteReport: ReturnType<typeof useDeleteReportMutation>
+    archiveReport: ReturnType<typeof useArchiveReportMutation>
+    restoreReport: ReturnType<typeof useRestoreReportMutation>
     priority: ReturnType<typeof useReportPriorityMutation>
     due: ReturnType<typeof useReportDueMutation>
 }
@@ -51,7 +52,7 @@ function mountRunner() {
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     })
     const api = {
-        report: { update: vi.fn(), destroy: vi.fn(), priority: vi.fn(), due: vi.fn() },
+        report: { update: vi.fn(), destroy: vi.fn(), restore: vi.fn(), priority: vi.fn(), due: vi.fn() },
     }
     // Populated synchronously by setup() during mount(), before mountRunner returns.
     let mutations!: Mutations
@@ -60,7 +61,8 @@ function mountRunner() {
             setup() {
                 mutations = {
                     updateBody: useUpdateReportBodyMutation(),
-                    deleteReport: useDeleteReportMutation(),
+                    archiveReport: useArchiveReportMutation(),
+                    restoreReport: useRestoreReportMutation(),
                     priority: useReportPriorityMutation(),
                     due: useReportDueMutation(),
                 }
@@ -162,17 +164,68 @@ describe('useUpdateReportBodyMutation', () => {
     })
 })
 
-describe('useDeleteReportMutation', () => {
+describe('useArchiveReportMutation', () => {
     it('DELETEs report/{id} and invalidates lists + aggregates', async () => {
         const { api, mutations, queryClient } = mountRunner()
         api.report.destroy.mockResolvedValue({ ok: true, data: null })
         queryClient.setQueryData(reportKeys.lists(), { data: [] })
         queryClient.setQueryData(reportKeys.aggregates(), {})
-        await mutations.deleteReport.mutateAsync('r1')
+        await mutations.archiveReport.mutateAsync('r1')
         await flushPromises()
         expect(api.report.destroy).toHaveBeenCalledWith('r1')
         expect(queryClient.getQueryState(reportKeys.lists())?.isInvalidated).toBe(true)
         expect(queryClient.getQueryState(reportKeys.aggregates())?.isInvalidated).toBe(true)
+    })
+
+    it('throws when the response is not ok', async () => {
+        const { api, mutations } = mountRunner()
+        api.report.destroy.mockResolvedValue({ ok: false, status: 403, data: null })
+        await expect(mutations.archiveReport.mutateAsync('r1')).rejects.toThrow('Failed to archive report')
+    })
+})
+
+describe('useRestoreReportMutation', () => {
+    beforeEach(() => setMockStore(null, []))
+
+    it('POSTs report/{id}/restore and merges the fresh live row into the active report and its list entry', async () => {
+        const { api, mutations } = mountRunner()
+        setMockStore(
+            { id: 'r1', deleted_at: '2026-07-04T09:12:00Z', author: { id: 'u1', name: 'Ada' } },
+            [{ id: 'r1', deleted_at: '2026-07-04T09:12:00Z' }],
+        )
+        api.report.restore.mockResolvedValue({
+            ok: true,
+            data: { id: 'r1', deleted_at: null, status: 'resolved', element: null },
+        })
+        await mutations.restoreReport.mutateAsync('r1')
+        await flushPromises()
+
+        expect(api.report.restore).toHaveBeenCalledWith('r1')
+        expect(mockStore.report.active).toMatchObject({
+            id: 'r1',
+            deleted_at: null,
+            author: { id: 'u1', name: 'Ada' },
+        })
+        expect(mockStore.report.list[0]).toMatchObject({ id: 'r1', deleted_at: null })
+    })
+
+    it('invalidates report lists, detail and aggregates', async () => {
+        const { api, mutations, queryClient } = mountRunner()
+        api.report.restore.mockResolvedValue({ ok: true, data: { id: 'r1', deleted_at: null } })
+        queryClient.setQueryData(reportKeys.lists(), { data: [] })
+        queryClient.setQueryData(reportKeys.detail('r1'), { id: 'r1' })
+        queryClient.setQueryData(reportKeys.aggregates(), {})
+        await mutations.restoreReport.mutateAsync('r1')
+        await flushPromises()
+        expect(queryClient.getQueryState(reportKeys.lists())?.isInvalidated).toBe(true)
+        expect(queryClient.getQueryState(reportKeys.detail('r1'))?.isInvalidated).toBe(true)
+        expect(queryClient.getQueryState(reportKeys.aggregates())?.isInvalidated).toBe(true)
+    })
+
+    it('throws when the response is not ok', async () => {
+        const { api, mutations } = mountRunner()
+        api.report.restore.mockResolvedValue({ ok: false, status: 403, data: null })
+        await expect(mutations.restoreReport.mutateAsync('r1')).rejects.toThrow('Failed to restore report')
     })
 })
 

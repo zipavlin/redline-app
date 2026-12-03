@@ -99,6 +99,9 @@ const canDelete = computed(() => allows(capabilities.value.delete, isAuthor.valu
 // The role's UPDATE reach (status, priority, members, due date): own work for a
 // reporter or a guest's denial, any report for a developer/admin.
 const canManageReport = computed(() => allows(capabilities.value.update, isAuthor.value))
+/** Archived reports are frozen: every write control hides, restore lives in the dashboard. */
+const isArchived = computed(() => !!store.report.active?.deleted_at)
+const canManageLive = computed(() => canManageReport.value && !isArchived.value)
 const hasElement = computed(() => store.report.active?.element instanceof Element)
 
 /**
@@ -125,14 +128,13 @@ const optionsItems = computed(() => {
         color?: 'error'
         onClick: () => void
     }[] = []
-    if (canEdit.value) {
+    if (canEdit.value && !isArchived.value) {
         items.push({ label: 'Edit', icon: 'i-lucide-pencil', onClick: startEdit })
     }
-    if (canDelete.value) {
+    if (canDelete.value && !isArchived.value) {
         items.push({
-            label: 'Delete',
-            icon: 'i-lucide-trash-2',
-            color: 'error',
+            label: 'Archive',
+            icon: 'i-lucide-archive',
             onClick: () => { isDeleteConfirmOpen.value = true },
         })
     }
@@ -178,7 +180,7 @@ function startEdit() {
      * in-progress draft is never discarded.
      */
     isMenuOpen.value = false
-    if (isEditing.value) return
+    if (isEditing.value || isArchived.value) return
     isEditing.value = true
 }
 
@@ -274,17 +276,17 @@ function close() {
     store.closeReport()
 }
 
-async function deleteReport() {
+async function archiveReport() {
     if (isDeleteLoading.value || !store.report.active) return
     isDeleteLoading.value = true
     const id = store.report.active.id
     try {
-        if (await store.deleteReport(id)) {
+        if (await store.archiveReport(id)) {
             isDeleteConfirmOpen.value = false
-            toast.add({ title: 'Report deleted', color: 'success' })
+            toast.add({ title: 'Report archived', color: 'success' })
         }
     } catch {
-        toast.add({ title: 'Could not delete report', color: 'error' })
+        toast.add({ title: 'Could not archive report', color: 'error' })
     } finally {
         isDeleteLoading.value = false
     }
@@ -388,20 +390,20 @@ onUnmounted(clearReplayPaints)
                         :report-id="store.report.active.id"
                         :due-at="store.report.active.due_at ?? null"
                         :status="store.report.active.status"
-                        :can-edit="canManageReport"
+                        :can-edit="canManageLive"
                         size="xs"
                         @update:open="(dueOpen: boolean) => isDueOpen = dueOpen"
                     />
                     <MemberPopover
                         :report-id="store.report.active.id"
                         :members="store.report.active.members ?? []"
-                        :can-edit="canManageReport"
+                        :can-edit="canManageLive"
                         :author-id="activeAuthorId"
                         @update:open="(membersOpen: boolean) => isMembersOpen = membersOpen"
                     />
 
                     <PopoverMenu
-                        v-if="canEdit || canDelete"
+                        v-if="(canEdit || canDelete) && !isArchived"
                         placement="bottom"
                         tooltip="Options"
                         :trigger="{
@@ -430,7 +432,7 @@ onUnmounted(clearReplayPaints)
                             <PriorityBadge
                                 v-model:open="isPriorityOpen"
                                 :priority="store.report.active.priority"
-                                :editable="canManageReport"
+                                :editable="canManageLive"
                                 :loading="priorityMutation.isPending.value"
                                 @change="setPriority"
                             />
@@ -532,7 +534,7 @@ onUnmounted(clearReplayPaints)
                 </template>
                 <template #footer>
                     <StatusChanger
-                        :authorized="canManageReport"
+                        :authorized="canManageLive"
                         v-model:open="isStatusOpen"
                         :status="store.report.active.status"
                         :role="store.auth.user?.role ?? null"
@@ -553,14 +555,14 @@ onUnmounted(clearReplayPaints)
 
     <UModal
         v-model:open="isDeleteConfirmOpen"
-        title="Delete report"
-        description="This action cannot be undone."
+        title="Archive report"
+        description="It leaves the working list. You can restore it from the dashboard."
         :ui="{ overlay: 'z-[70]', content: 'z-[70]' }"
     >
         <template #footer>
             <div class="flex justify-end gap-2 w-full">
                 <UButton color="neutral" variant="ghost" @click="isDeleteConfirmOpen = false">Cancel</UButton>
-                <UButton color="error" :loading="isDeleteLoading" @click="deleteReport">Delete</UButton>
+                <UButton color="primary" :loading="isDeleteLoading" @click="archiveReport">Archive</UButton>
             </div>
         </template>
     </UModal>

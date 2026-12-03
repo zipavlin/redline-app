@@ -347,7 +347,7 @@ describe('useWidgetStore', () => {
         expect(store.report.activeEl).toBe(pinEl)
     })
 
-    it('removes the deleted report from the list and clears active when it is active', async () => {
+    it('removes the archived report from the list and clears active when it is active', async () => {
         const redline = createRedline()
         redline.api.report.destroy.mockResolvedValue({ ok: true, status: 200, data: null })
         const { store } = mountWidgetStore(redline)
@@ -358,7 +358,7 @@ describe('useWidgetStore', () => {
         store.report.active = { id: '1', status: 'new', pin: null } as any
         store.report.activeEl = {} as HTMLElement
 
-        const ok = await store.deleteReport('1')
+        const ok = await store.archiveReport('1')
 
         expect(ok).toBe(true)
         expect(redline.api.report.destroy).toHaveBeenCalledWith('1')
@@ -367,7 +367,7 @@ describe('useWidgetStore', () => {
         expect(store.report.list.map(r => r.id)).toEqual(['2'])
     })
 
-    it('keeps the active report when deleting a different one', async () => {
+    it('keeps the active report when archiving a different one', async () => {
         const redline = createRedline()
         redline.api.report.destroy.mockResolvedValue({ ok: true, status: 200, data: null })
         const { store } = mountWidgetStore(redline)
@@ -377,20 +377,20 @@ describe('useWidgetStore', () => {
         ] as any
         store.report.active = { id: '1', status: 'new', pin: null } as any
 
-        await store.deleteReport('2')
+        await store.archiveReport('2')
 
         expect(store.report.active?.id).toBe('1')
         expect(store.report.list.map(r => r.id)).toEqual(['1'])
     })
 
-    it('returns false and mutates nothing when destroy fails', async () => {
+    it('returns false and mutates nothing when the archive call fails', async () => {
         const redline = createRedline()
         redline.api.report.destroy.mockResolvedValue({ ok: false, status: 403, data: null })
         const { store } = mountWidgetStore(redline)
         store.report.list = [{ id: '1', status: 'new', pin: null }] as any
         store.report.active = { id: '1', status: 'new', pin: null } as any
 
-        const ok = await store.deleteReport('1')
+        const ok = await store.archiveReport('1')
 
         expect(ok).toBe(false)
         expect(store.report.active?.id).toBe('1')

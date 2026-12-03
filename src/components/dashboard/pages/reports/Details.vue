@@ -7,7 +7,7 @@ import { allows, capabilitiesFor } from '@/domain/capabilities'
 import type { DashboardStore } from '@/store/dashboard'
 import { useComments } from '@/resources/comment/queries'
 import { useAddCommentMutation } from '@/resources/comment/mutations'
-import { useUpdateReportBodyMutation, useDeleteReportMutation, useReportStatusMutation, useReportPriorityMutation } from '@/resources/report/mutations'
+import { useUpdateReportBodyMutation, useArchiveReportMutation, useRestoreReportMutation, useReportStatusMutation, useReportPriorityMutation } from '@/resources/report/mutations'
 import { useMentionMemberSync } from '@/resources/report/mentions'
 import CommentForm from '@/components/shared/comment/CommentForm.vue'
 import CommentList from '@/components/shared/comment/CommentList.vue'
@@ -36,7 +36,8 @@ const draft = ref('')
 const addComment = useAddCommentMutation()
 const { data: commentsData } = useComments(() => store.report.active?.id ?? '')
 const updateBody = useUpdateReportBodyMutation()
-const deleteReport = useDeleteReportMutation()
+const archiveReport = useArchiveReportMutation()
+const restoreReport = useRestoreReportMutation()
 const statusMutation = useReportStatusMutation()
 const priorityMutation = useReportPriorityMutation()
 const { sync: syncMentions } = useMentionMemberSync()
@@ -52,9 +53,15 @@ const capabilities = computed(() => capabilitiesFor(store.auth.user?.role))
 // Body editing is author-only; delete is author OR admin (mirror backend policy).
 const canEdit = computed(() => isAuthor.value)
 const canDelete = computed(() => allows(capabilities.value.delete, isAuthor.value))
+const isArchived = computed(() => !!store.report.active?.deleted_at)
+// Archived reports are read-only; archive and restore ride the same DELETE gate.
+const canArchive = computed(() => canDelete.value && !isArchived.value)
+const canRestore = computed(() => canDelete.value && isArchived.value)
+const canEditLive = computed(() => canEdit.value && !isArchived.value)
 // The role's UPDATE reach (status, priority, members, due date): own work for a
 // reporter or a guest's denial, any report for a developer/admin.
 const canManageReport = computed(() => allows(capabilities.value.update, isAuthor.value))
+const canManageLive = computed(() => canManageReport.value && !isArchived.value)
 /** Comment reach rides the report view: a guest reads and writes only own reports. */
 const canComment = computed(() => allows(capabilities.value.comment, isAuthor.value))
 const optionsItems = computed(() => {
@@ -64,11 +71,14 @@ const optionsItems = computed(() => {
         color?: 'error'
         onClick: () => void
     }[] = []
-    if (canEdit.value) {
+    if (canEditLive.value) {
         items.push({ label: 'Edit', icon: 'i-lucide-pencil', onClick: startEdit })
     }
-    if (canDelete.value) {
-        items.push({ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onClick: deleteReportAction })
+    if (canArchive.value) {
+        items.push({ label: 'Archive', icon: 'i-lucide-archive', onClick: archiveReportAction })
+    }
+    if (canRestore.value) {
+        items.push({ label: 'Restore', icon: 'i-lucide-archive-restore', onClick: restoreReportAction })
     }
     return items
 })
@@ -81,7 +91,7 @@ watch(() => store.report.active?.id, () => {
 
 /** No-op while editing; a mid-edit 'Edit' click must not discard the draft. */
 function startEdit() {
-    if (isEditing.value) return
+    if (isEditing.value || isArchived.value) return
     isEditing.value = true
 }
 
@@ -98,21 +108,33 @@ async function saveBody(html: string) {
     }
 }
 
-async function deleteReportAction() {
+async function archiveReportAction() {
     const id = store.report.active?.id
-    if (!id) return
+    if (!id || archiveReport.isPending.value) return
     const ok = await confirm(
-        'Delete report',
-        'Are you sure? This cannot be undone.',
-        { confirmLabel: 'Delete', color: 'error' },
+        'Archive report',
+        'It leaves the working list. You can restore it from the archived view.',
+        { confirmLabel: 'Archive' },
     )
     if (!ok) return
     try {
-        await deleteReport.mutateAsync(id)
+        await archiveReport.mutateAsync(id)
         store.report.active = null
-        toast.add({ title: 'Report deleted', color: 'success' })
+        toast.add({ title: 'Report archived', color: 'success' })
     } catch {
-        toast.add({ title: 'Could not delete report', color: 'error' })
+        toast.add({ title: 'Could not archive report', color: 'error' })
+    }
+}
+
+async function restoreReportAction() {
+    const id = store.report.active?.id
+    if (!id || restoreReport.isPending.value) return
+    try {
+        await restoreReport.mutateAsync(id)
+        store.report.active = null
+        toast.add({ title: 'Report restored', color: 'success' })
+    } catch {
+        toast.add({ title: 'Could not restore report', color: 'error' })
     }
 }
 
@@ -173,18 +195,27 @@ function openDetails(panel: DetailsPanel) {
                         :avatar="{alt: store.report.active.author?.name}"
                         :description="store.report.active.author?.email"
                     />
+                    <UBadge
+                        v-if="isArchived"
+                        variant="subtle"
+                        color="neutral"
+                        icon="i-lucide-archive"
+                        class="shrink-0"
+                    >
+                        Archived
+                    </UBadge>
                     <UDashboardSidebarToggle size="xs" class="-mt-1 shrink-0" />
                     <MemberPopover
                         :report-id="store.report.active.id"
                         :members="store.report.active.members ?? []"
-                        :can-edit="canManageReport"
+                        :can-edit="canManageLive"
                         :author-id="activeAuthorId"
                     />
                     <DuePopover
                         :report-id="store.report.active.id"
                         :due-at="store.report.active.due_at ?? null"
                         :status="store.report.active.status"
-                        :can-edit="canManageReport"
+                        :can-edit="canManageLive"
                     />
                     <PopoverMenu
                         v-if="canEdit || canDelete"
@@ -208,7 +239,7 @@ function openDetails(panel: DetailsPanel) {
                     <template #tag>
                         <PriorityBadge
                             :priority="store.report.active.priority"
-                            :editable="canManageReport"
+                            :editable="canManageLive"
                             :loading="priorityMutation.isPending.value"
                             @change="setPriority"
                         />
@@ -225,12 +256,12 @@ function openDetails(panel: DetailsPanel) {
                 @cancel="isEditing = false"
             />
             <Prose v-else :html="store.report.active.body" class="text-md" />
-            <CommentList :comments="comments" :report-id="store.report.active.id" :user="user" />
+            <CommentList :comments="comments" :report-id="store.report.active.id" :user="user" :read-only="isArchived" />
         </template>
         <template #footer>
             <div class="flex flex-col gap-2 p-4">
                 <CommentForm
-                    v-if="canComment"
+                    v-if="canComment && !isArchived"
                     v-model="draft"
                     @submit="submitComment"
                 />
@@ -305,7 +336,7 @@ function openDetails(panel: DetailsPanel) {
                         />
                     </UTooltip>
                     <StatusChanger
-                        :authorized="canManageReport"
+                        :authorized="canManageLive"
                         :status="store.report.active.status"
                         :role="store.auth.user?.role ?? null"
                         :loading="statusMutation.isPending.value"

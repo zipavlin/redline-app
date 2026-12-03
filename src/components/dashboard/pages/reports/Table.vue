@@ -112,6 +112,16 @@ const search = computed({
     set: (v) => { store.report.filter.search = v },
 })
 
+/** Archived view: the list asks for archived rows only; the status tabs describe the live set and hide. */
+const archivedView = computed({
+    get: () => store.report.filter.archived,
+    set: (v) => {
+        store.report.filter.archived = v
+        // The status tabs disappear in this view, so a status left over from the live list would filter invisibly.
+        if (v) store.report.filter.statusGroup = 'all'
+    },
+})
+
 const authorItems = computed(() => [
     { label: 'Anyone', value: 'all' },
     ...authors.value.map(a => ({ label: a.name, value: a.id })),
@@ -141,7 +151,7 @@ const hasAdvancedFilters = computed(() =>
     || store.report.filter.assignedToMe || store.report.filter.memberIds.length > 0
     || !!store.report.filter.userId || !!store.report.filter.dateFrom || !!store.report.filter.dateTo
     || !!store.report.filter.location || store.report.filter.priority !== 'any'
-    || store.report.filter.dueState !== 'any',
+    || store.report.filter.dueState !== 'any' || store.report.filter.archived,
 )
 
 // Filters and columns stay local; selection, sort and keyboard nav live in useDashboardTable.
@@ -172,7 +182,7 @@ const {
         store.report.filter.hasMedia, store.report.filter.hasComments, store.report.filter.userId,
         store.report.filter.assignedToMe, store.report.filter.memberIds,
         store.report.filter.dateFrom, store.report.filter.dateTo, store.report.filter.location,
-        store.report.sort, store.report.dir,
+        store.report.filter.archived, store.report.sort, store.report.dir,
     ],
     select: (row) => store.openReport(row.id),
     clear: () => store.closeReport(),
@@ -237,6 +247,14 @@ const columns: TableColumn<DashboardReportRow>[] = [
                     leadingIcon: 'i-lucide-users',
                 }, () => String(row.original.members_count))
                 : null,
+            row.original.deleted_at
+                ? h(UBadge, {
+                    variant: 'subtle',
+                    color: 'neutral',
+                    size: 'sm',
+                    leadingIcon: 'i-lucide-archive',
+                }, () => 'Archived')
+                : null,
         ]),
     },
     {
@@ -287,12 +305,20 @@ const columns: TableColumn<DashboardReportRow>[] = [
                 </template>
 
                 <div class="flex min-w-0 items-center gap-2 overflow-x-auto bg-muted rounded-md">
-                    <UTabs v-model="statusGroup" color="primary" :items="tabItems" :content="false" size="xs" :ui="{ list: 'bg-muted' }" />
+                    <UTabs v-if="!archivedView" v-model="statusGroup" color="primary" :items="tabItems" :content="false" size="xs" :ui="{ list: 'bg-muted' }" />
                     <UInput v-model="search" placeholder="Search title" icon="i-lucide-search" />
                 </div>
 
 
                 <template #right>
+                    <UButton
+                        :color="archivedView ? 'primary' : 'neutral'"
+                        :variant="archivedView ? 'soft' : 'outline'"
+                        icon="i-lucide-archive"
+                        label="Archived"
+                        :aria-pressed="archivedView"
+                        @click="archivedView = !archivedView"
+                    />
                     <UPopover :content="{ side: 'bottom', align: 'end' }" arrow>
                         <UButton
                             :color="hasAdvancedFilters ? 'primary' : 'neutral'"

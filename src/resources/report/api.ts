@@ -26,6 +26,10 @@ export function makeReportApi(client: ApiClient) {
             return client.delete<null>(`report/${id}`)
         },
 
+        restore(id: string): Promise<ApiResult<Report>> {
+            return client.post<Report>(`report/${id}/restore`, {})
+        },
+
         move(id: string, pin: Record<string, unknown>): Promise<ApiResult<Report>> {
             return client.post<Report>(`report/${id}/move`, pin)
         },

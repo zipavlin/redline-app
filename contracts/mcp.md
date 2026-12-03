@@ -188,6 +188,7 @@ Inputs:
 | `status` | enum string | no | - | report status |
 | `priority` | enum string | no | - | `low\|normal\|high\|critical` |
 | `mine` | boolean | no | - | scope to the token user's own reports |
+| `archived` | boolean | no | - | `true` returns archived reports only; omitted or `false` returns live reports only - the grammar's two-state `filter[archived]` |
 | `search` | string | no | - | matches `body` / `location` |
 | `sort` | string | no | - | |
 | `per_page` | integer | no | - | **clamped to 50** - a value above 50 is clamped, a non-numeric value is rejected with an actionable validation error (section 4) |
@@ -195,7 +196,11 @@ Inputs:
 
 Output: the pagination envelope whose rows are compact - they **exclude
 `body`**: `id`, `title`, `status`, `priority`, `url`, `location`, `created_at`,
-`due_at`, the author name, and counts - plus `meta.total`.
+`due_at`, `deleted_at` (`null` while live - the archived view's marker), the
+author name, and counts - plus `meta.total`.
+
+Archived reports are excluded by default; set `archived` to `true` to list them
+instead of the live rows. The compact row shape is the same in both views.
 
 Errors: an unknown filter key or an invalid enum value is the grammar's
 422-equivalent actionable error (see `query-grammar.md` and section 4).
@@ -219,7 +224,14 @@ through the same developer-gated projection as HTTP (`user_agent` is **always**
 stripped - see section 4 and `system.md`), the author, the members, media metadata including
 the video entry (`id`, `url` - the video model carries nothing else) and
 `comments_count`. `due_at` follows the existing UTC-normalization semantics
-(`api.md`).
+(`api.md`), and `deleted_at` rides the core fields, `null` while the report
+lives.
+
+An archived report resolves here too - reads by id are not filtered by the
+archive state - with its comments, members and media still reachable and its
+stored events still pointing at it.
+An archived report is read-only until it is restored, so `mark_noticed` on one
+is a write and answers 403.
 
 Errors: an unknown or unparseable address is an actionable not-found error.
 
@@ -364,6 +376,9 @@ Errors: the standard auth and policy failures (section 4).
   a separate round trip: the video row carries only `id` and `url`, both folded
   into the `report_get` output. The omission is deliberate - do not read its
   absence as a gap.
+- **No `report_restore` tool.** Restoring an archived report is `POST
+  /report/{report}/restore` over HTTP with the same bearer token (section 2);
+  this version adds no MCP tool for it.
 - **Deferred to a future contract version:** priority and due-date setters, and
   HTTP token-management endpoints. They are explicit non-goals of this version;
   nothing above implies them.

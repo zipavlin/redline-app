@@ -16,6 +16,8 @@ GET /report
   ?filter[status]=unresolved              # eq (default operator)
   &filter[body:like]=There is a bug       # value needs no escaping
   &filter[url:like]=checkout              # substring match on the page URL
+  &filter[archived]=1                     # archived reports only; absent or =0 means
+                                          #   live only - bare = only, see below
   &filter[created_at:from]=2026-05-01     # inclusive lower bound
   &filter[created_at:to]=2026-07-31       # inclusive upper bound
   &filter[author]=<uuid>                  # bare relation == its primary key
@@ -44,7 +46,7 @@ serializes them with `URLSearchParams.append`.
 | Group       | Purpose | Notes |
 |-------------|---------|-------|
 | `filter[]`  | Constrain rows | Whitelisted per resource. `<target>[:<op>]=<value>` |
-| `include[]` | Add attributes/relationships to **every** row | Base row is always `id`, `status`, `created_at` (plus any resource-specific base fields such as report `priority`); everything else - including `body` and `author` - is include-gated. Widget and dashboard request different payloads from the same endpoint |
+| `include[]` | Add attributes/relationships to **every** row | Base row is always `id`, `status`, `created_at` (plus any resource-specific base fields such as report `priority`, `due_at` and `deleted_at`); everything else - including `body` and `author` - is include-gated. Widget and dashboard request different payloads from the same endpoint |
 | `sort[]`    | `sort[<attr>]=asc\|desc`, repeatable, first key wins ties | Falls back to the resource's `defaultSort` when omitted |
 | `paginate[]`| `paginate[per_page]` + `paginate[page]` | Omitting `per_page` returns **every** matching row (bounded only by optional `config('redline.api.max_rows')`, off by default); an explicit `per_page` is capped at **100** (422 outside 1..100) |
 | `aggregate[]`| Lives on its own `/aggregate` endpoint only | Deliberately not a param on `index()` - index's response type stays invariant, and aggregates often need *different* filters than the rows |
@@ -86,6 +88,11 @@ are per-resource; a disallowed operator 422s with a message naming the target.
   time: `overdue` (deadline passed) and `due_soon` (within the next 24h) apply to
   open reports only (`new`, `noticed`, `progress`), while `none` (no `due_at`) is
   not status-scoped. An unknown value 422s like any other whitelist miss.
+- **Archive state (report)**: `filter[archived]` is the one way to ask for
+  archived rows, and it has exactly two states - absent or `=0` returns live
+  rows only (the default view), `=1` returns archived rows only. Bare `=` only:
+  `:not`, `:not_in` and every other operator, plus any value other than `0`/`1`,
+  422 under the `filter.archived` key rather than silently widening the result.
 
 ## sort[] semantics
 
@@ -177,8 +184,8 @@ GET /report?include[]=pin&include[]=element&include[]=title
 }
 ```
 (Base row = `id`, `status`, `priority` (default `"normal"`), `due_at` (`null`
-when unset), `created_at`; anything else - including `pin`, `element`,
-`title`, `author` - is include-gated.)
+when unset), `deleted_at` (`null` while live), `created_at`; anything else -
+including `pin`, `element`, `title`, `author` - is include-gated.)
 
 ### 2. Report tab counts (aggregate, no status filter so tabs stay stable)
 ```http
@@ -229,3 +236,24 @@ GET /user?filter[role]=developer&include[]=initials&include[]=reports:count
   "meta": { "total": 2, "per_page": 25, "current_page": 1, "last_page": 1 }
 }
 ```
+
+### 6. Archived report list
+
+```http
+GET /report?filter[archived]=1&include[]=title&paginate[per_page]=16
+```
+```json
+{
+  "data": [
+    {
+      "id": "…", "status": "resolved", "priority": "normal", "due_at": null,
+      "deleted_at": "2026-07-04T09:12:00Z", "created_at": "2026-07-01T10:00:00Z",
+      "title": "Cart total is wrong"
+    }
+  ],
+  "meta": { "total": 1, "per_page": 16, "current_page": 1, "last_page": 1 }
+}
+```
+(`deleted_at` is a base row field like `priority` and `due_at`: `null` while the
+report lives, the UTC instant it was archived afterwards. Omitting the filter
+returns live rows only.)

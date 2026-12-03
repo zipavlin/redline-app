@@ -13,11 +13,14 @@
 - **Page failures travel with the report** - with the `diagnostics` feature on, a report carries the last five distinct console errors and the last five failed requests, never headers or bodies.
 - **Back to your app** - a back arrow at the top of the dashboard sidebar
 - **Turn off new-report emails** - a per-user "Receive emails" switch in the dashboard account menu.
+- **Archived reports view** - an Archived toggle on the report list shows the reports that were archived, each with an Archived badge, and a Restore action returns one to the working list.
 
 ## Changed
 
 - **The login-less guest flow is gone** - a guest now signs in like any other account, and the dashboard serves only their own reports without status, member, priority or due-date controls. Signed-out visitors get the sign-in button instead of an anonymous report form.
 - **Everything the report captured, in one panel** - the report details panel now shows everything the report captured as an expandable tree.
+- **Deleting now archives** - the dashboard's Delete action and the widget's remove action are now Archive: the report leaves the working list, stays readable with its comments and media, and can be restored later from the archived view.
+- **Archived reports open read-only** - an archived report's body, status, priority, due date, members and comments can be read but not changed until it is restored.
 
 ## Fixed
 

@@ -58,7 +58,7 @@ const InlineEditorStub = defineComponent({
         </div>`,
 })
 
-function mountList(user: CommentAuthContext | null, apiOverrides: { update?: () => unknown; destroy?: () => unknown } = {}) {
+function mountList(user: CommentAuthContext | null, apiOverrides: { update?: () => unknown; destroy?: () => unknown } = {}, readOnly = false) {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     })
@@ -71,12 +71,12 @@ function mountList(user: CommentAuthContext | null, apiOverrides: { update?: () 
     const wrapper = mount(
         {
             components: { CommentList, TooltipProvider },
-            props: ['comments', 'reportId', 'user'],
+            props: ['comments', 'reportId', 'user', 'readOnly'],
             template:
-                '<TooltipProvider><CommentList :comments="comments" :report-id="reportId" :user="user" /></TooltipProvider>',
+                '<TooltipProvider><CommentList :comments="comments" :report-id="reportId" :user="user" :read-only="readOnly" /></TooltipProvider>',
         },
         {
-            props: { comments: [comment], reportId: 'r1', user },
+            props: { comments: [comment], reportId: 'r1', user, readOnly },
             global: {
                 plugins: [[VueQueryPlugin, { queryClient }]],
                 provide: {
@@ -126,6 +126,13 @@ describe('CommentList auth gating', () => {
     it('hides everything for a signed-out visitor (no user)', () => {
         const { wrapper } = mountList(null)
         expect(wrapper.find('.popover-menu').exists()).toBe(false)
+    })
+
+    it('hides every write action in read-only mode even for the author', () => {
+        const { wrapper } = mountList(author, {}, true)
+
+        expect(wrapper.find('.popover-menu').exists()).toBe(false)
+        expect(wrapper.find('.prose').text()).toContain('Original')
     })
 })
 

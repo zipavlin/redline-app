@@ -32,6 +32,8 @@ export interface ReportFilter {
     hasMedia: boolean
     hasComments: boolean
     location: string | null
+    /** True while the list shows the archived view instead of the working list. */
+    archived: boolean
 }
 
 export interface ReportSliceState {
@@ -63,6 +65,7 @@ export function reportSlice(redline: RedlineContext, auth: AuthState) {
             hasMedia: false,
             hasComments: false,
             location: null,
+            archived: false,
         },
         sort: 'created_at',
         dir: 'desc',
@@ -95,6 +98,8 @@ export function reportSlice(redline: RedlineContext, auth: AuthState) {
             paginateParams(report.page.page, report.page.perPage),
             { ...DASHBOARD_LIST_INCLUDE },
             report.sort ? sortParams(report.sort, report.dir) : {},
+            // The archived view narrows the list only - tab counts stay on the live set.
+            report.filter.archived ? filterParams('archived', '1') : {},
             reportFilterParams(),
         )
     }

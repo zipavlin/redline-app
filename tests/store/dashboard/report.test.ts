@@ -121,6 +121,18 @@ describe('reportSlice', () => {
         expect(reportFilterParams()['filter[priority]']).toBeUndefined()
     })
 
+    it('sends filter[archived]=1 in the list params only when the archived view is on', () => {
+        const { report, reportListParams, reportFilterParams } = reportSlice(redline, createMockAuth())
+        expect(report.filter.archived).toBe(false)
+        expect(reportListParams()['filter[archived]']).toBeUndefined()
+
+        report.filter.archived = true
+
+        expect(reportListParams()['filter[archived]']).toBe('1')
+        // Tab counts and the filter aggregates keep describing the live set.
+        expect(reportFilterParams()['filter[archived]']).toBeUndefined()
+    })
+
     it('defaults dueState to "any" with no filter[due] param', () => {
         const { report, reportFilterParams } = reportSlice(redline, createMockAuth())
 

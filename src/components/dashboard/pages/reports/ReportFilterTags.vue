@@ -35,6 +35,15 @@ const dateLabel = computed(() => {
 
 const tags = computed<Tag[]>(() => {
     const t: Tag[] = []
+    if (store.report.filter.archived) {
+        t.push({
+            key: 'archived',
+            label: 'Archived',
+            clear: () => {
+                store.report.filter.archived = false
+            },
+        })
+    }
     if (store.report.filter.mine) {
         t.push({
             key: 'mine',
@@ -148,6 +157,7 @@ function clearAll() {
     store.report.filter.dueState = 'any'
     store.report.filter.dateFrom = null
     store.report.filter.dateTo = null
+    store.report.filter.archived = false
 }
 </script>
 

@@ -20,7 +20,7 @@ const { toastAdd, mockStore, storeRef } = vi.hoisted(() => {
         },
         report: { active: report, list: [report], activeEl: null },
         closeReport: vi.fn(),
-        deleteReport: vi.fn(),
+        archiveReport: vi.fn(),
         changeStatus: vi.fn(),
         focusReport: vi.fn(),
         sortReports: vi.fn(),
@@ -84,7 +84,11 @@ vi.mock('@nuxt/ui/components/Modal.vue', () => ({
         name: 'UModalStub',
         props: ['open', 'title', 'description', 'ui'],
         emits: ['update:open'],
-        template: '<div v-if="open" class="u-modal-stub"><slot name="footer" /></div>',
+        template: `<div v-if="open" class="u-modal-stub">
+            <p class="u-modal-title">{{ title }}</p>
+            <p class="u-modal-description">{{ description }}</p>
+            <slot name="footer" />
+        </div>`,
     },
 }))
 vi.mock('@nuxt/ui/components/Progress.vue', () => ({
@@ -95,9 +99,9 @@ vi.mock('@nuxt/ui/components/Progress.vue', () => ({
 vi.mock('@/components/shared/ui/StatusChanger.vue', () => ({
     default: {
         name: 'StatusChangerStub',
-        props: ['status', 'role', 'loading', 'open'],
+        props: ['status', 'role', 'loading', 'open', 'authorized'],
         emits: ['change', 'update:open'],
-        template: '<div class="status-changer-stub" :data-open="String(open)" />',
+        template: '<div class="status-changer-stub" :data-open="String(open)" :data-authorized="String(authorized)" />',
     },
 }))
 vi.mock('@/components/shared/report/PriorityBadge.vue', () => ({
@@ -105,7 +109,7 @@ vi.mock('@/components/shared/report/PriorityBadge.vue', () => ({
         name: 'PriorityBadgeStub',
         props: ['priority', 'editable', 'loading', 'open'],
         emits: ['change', 'update:open'],
-        template: '<div class="priority-badge-stub" />',
+        template: '<div class="priority-badge-stub" :data-editable="String(editable)" />',
     },
 }))
 vi.mock('@/components/shared/ui/Prose.vue', () => ({
@@ -165,12 +169,14 @@ let wrapper: VueWrapper | undefined
 
 beforeEach(() => {
     toastAdd.mockClear()
+    mockStore.archiveReport.mockReset()
 })
 
 afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
     delete (mockStore.report.active as Record<string, unknown>).element
+    delete (mockStore.report.active as Record<string, unknown>).deleted_at
     mockStore.report.active.body = '<p>hi</p>'
     ;(storeRef.current as { report: { active: unknown } }).report.active = mockStore.report.list[0]
     document.body.innerHTML = ''
@@ -262,8 +268,68 @@ describe('widget Report panel', () => {
         }
     })
 
-    it('toggles the element border box on and off', async () => {
-        Object.assign(mockStore.report.active as Record<string, unknown>, { element: quoteElement() })
+    it('offers Archive in the options menu and confirms it as an archive', async () => {
+        const original = mockStore.auth.user
+        mockStore.auth.user = { id: 'a1', name: 'Amy Author', email: 'amy@example.com', role: 'developer', isDeveloper: true, isAdmin: false }
+        try {
+            wrapper = mountPanel()
+
+            const items = wrapper.findComponent({ name: 'PopoverMenuStub' }).props('items') as { label: string; onClick: () => void }[]
+            expect(items.map(item => item.label)).toContain('Archive')
+            expect(items.map(item => item.label)).not.toContain('Delete')
+
+            items.find(item => item.label === 'Archive')!.onClick()
+            await nextTick()
+
+            const modal = wrapper.find('.u-modal-stub')
+            expect(modal.text()).toContain('Archive report')
+            expect(modal.text()).toContain('You can restore it from the dashboard.')
+        } finally {
+            mockStore.auth.user = original
+        }
+    })
+
+    it('archives the report from the confirm modal and toasts the archive', async () => {
+        const original = mockStore.auth.user
+        mockStore.auth.user = { id: 'a1', name: 'Amy Author', email: 'amy@example.com', role: 'developer', isDeveloper: true, isAdmin: false }
+        mockStore.archiveReport.mockResolvedValue(true)
+        try {
+            wrapper = mountPanel()
+
+            const items = wrapper.findComponent({ name: 'PopoverMenuStub' }).props('items') as { label: string; onClick: () => void }[]
+            items.find(item => item.label === 'Archive')!.onClick()
+            await nextTick()
+
+            const archiveButton = wrapper.findAll('.u-modal-stub .u-button-stub')
+                .find(button => button.text() === 'Archive')!
+            await archiveButton.trigger('click')
+            await nextTick()
+
+            expect(mockStore.archiveReport).toHaveBeenCalledWith('r1')
+            expect(toastAdd).toHaveBeenCalledWith({ title: 'Report archived', color: 'success' })
+        } finally {
+            mockStore.auth.user = original
+        }
+    })
+
+    it('renders an archived report read-only: no options menu and no write controls', () => {
+        const original = mockStore.auth.user
+        mockStore.auth.user = { id: 'a1', name: 'Amy Author', email: 'amy@example.com', role: 'developer', isDeveloper: true, isAdmin: false }
+        Object.assign(mockStore.report.active as Record<string, unknown>, { deleted_at: '2026-02-01T00:00:00Z' })
+        try {
+            wrapper = mountPanel()
+
+            expect(wrapper.findComponent({ name: 'PopoverMenuStub' }).exists()).toBe(false)
+            expect(wrapper.findComponent({ name: 'StatusChangerStub' }).attributes('data-authorized')).toBe('false')
+            expect(wrapper.findComponent({ name: 'PriorityBadgeStub' }).attributes('data-editable')).toBe('false')
+            expect(wrapper.findComponent({ name: 'DuePopoverStub' }).props('canEdit')).toBe(false)
+            expect(wrapper.findComponent({ name: 'MemberPopoverStub' }).props('canEdit')).toBe(false)
+        } finally {
+            mockStore.auth.user = original
+        }
+    })
+
+    it('toggles the element border box on and off', async () => {        Object.assign(mockStore.report.active as Record<string, unknown>, { element: quoteElement() })
         wrapper = mountPanel()
 
         await borderButton(wrapper).trigger('click')

@@ -27,6 +27,8 @@ const user = computed(() => {
 /** Comment reach rides the report view: a guest reads and writes only own reports. */
 const isAuthor = computed(() => !!store.auth.user && store.auth.user.id === props.report.author?.id)
 const canComment = computed(() => allows(capabilitiesFor(store.auth.user?.role).comment, isAuthor.value))
+/** Archived reports are frozen: the thread renders read-only and the composer gives way to a notice. */
+const isArchived = computed(() => !!props.report.deleted_at)
 
 /**
  * The widget's active report keeps its `comments` array from the detail include -
@@ -59,10 +61,12 @@ async function submitComment(body: string) {
             :comments="comments ?? []"
             :report-id="props.report.id"
             :user="user"
+            :read-only="isArchived"
             class="mb-2"
         />
+        <p v-if="isArchived" class="text-xs text-muted">This report is archived.</p>
         <CommentForm
-            v-if="canComment"
+            v-else-if="canComment"
             v-model="draft"
             :loading="addComment.isPending.value"
             @submit="submitComment"

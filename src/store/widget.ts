@@ -165,7 +165,8 @@ export const useWidgetStore = defineStore('redline-widget', () => {
         openReport(target, pinEl)
     }
 
-    async function deleteReport(id: string): Promise<boolean> {
+    /** DELETE archives: the row leaves the widget's working list and is restorable from the dashboard. */
+    async function archiveReport(id: string): Promise<boolean> {
         const result = await redline.api.report.destroy(id)
         if (!result.ok) return false
         if (report.active?.id === id) {
@@ -213,7 +214,7 @@ export const useWidgetStore = defineStore('redline-widget', () => {
     return {
         auth, report, mode, capturing, highlightCapture, highlightIntent, browser, capabilities, filter, settings,
         unresolvedCount, refreshUnresolvedCount, activateSession, markWalkthroughSeen, sortReports, unloadReports, loadReports, openReport, closeReport, focusReport,
-        deleteReport, changeStatus, feature,
+        archiveReport, changeStatus, feature,
     }
 })
 

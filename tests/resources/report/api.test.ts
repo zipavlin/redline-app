@@ -43,6 +43,12 @@ describe('makeReportApi', () => {
         expect(client.delete).toHaveBeenCalledWith('report/r1')
     })
 
+    it('restores a report via POST report/{id}/restore', async () => {
+        const client = createClient()
+        await makeReportApi(client).restore('r1')
+        expect(client.post).toHaveBeenCalledWith('report/r1/restore', {})
+    })
+
     it('moves a pin via POST report/{id}/move with the pin payload', async () => {
         const client = createClient()
         const pin = { x: 12.5, y: 80, prefer_selector: true }

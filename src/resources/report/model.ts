@@ -13,6 +13,8 @@ export interface Report {
     status: Status | string
     priority: Priority | string
     due_at?: string | null
+    /** Archived marker: null while live, a UTC instant once archived. */
+    deleted_at?: string | null
     created_at: string
     title?: string | null
     body?: string
@@ -61,6 +63,7 @@ export interface DashboardReportRow {
     status: Status
     priority: Priority
     due_at?: string | null
+    deleted_at?: string | null
     created_at: string
     title?: string
     body?: string

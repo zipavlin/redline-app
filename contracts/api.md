@@ -1,4 +1,4 @@
-# Redline API - Endpoint Reference (v5)
+# Redline API - Endpoint Reference (v4)
 
 Authentication-denied responses are HTTP 403 carrying the
 `"error": "unauthenticated"` marker - no 401, no browser Basic-Auth dialog
@@ -57,7 +57,7 @@ Rate-limited (`throttle:redline-bootstrap`, 120/min/IP). Capability manifest
 fetched by widget+dashboard at mount. No auth, no CSRF.
 
 Response `200` - see `bootstrap.md` and `bootstrap.schema.json` for the full
-shape. `"version": 5` (int), `features` (string[]), `capabilities.auth.*`,
+shape. `"version": 4` (int), `features` (string[]), `capabilities.auth.*`,
 `capabilities.mail.configured`, `csrf.{cookie,header}`.
 
 ---

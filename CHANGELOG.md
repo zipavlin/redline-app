@@ -1,4 +1,5 @@
 # v0.3.0 ()
+**contract version: 4**
 
 ## Added
 
@@ -28,6 +29,7 @@
 - **Every report opens** - a report saved with a fallback element selector no longer fails to open its panel; a selector that no longer matches just leaves the report unpinned.
 
 # v0.2.1 (2026-11-02)
+**contract version: 3**
 
 ## Fixed
 
@@ -39,6 +41,7 @@
 - **Contract version 3** - the widget and dashboard speak contract version 3 with the paired backend release. See `contracts/` for changes.
 
 # v0.2.0 (2026-10-14)
+**contract version: 2**
 
 ## Added
 
@@ -50,7 +53,7 @@
 
 ## Changed
 
-- **Wire contract v2** - the widget and dashboard speak contract version 3 with the paired backend release. See `contracts/` for changes.
+- **Wire contract v2** - the widget and dashboard speak contract version 2 with the paired backend release. See `contracts/` for changes.
 
 ## Fixed
 
@@ -60,5 +63,6 @@
 - **Component polish** - priority badges/popovers, due-date popover variants, progress divider fix, and aria-labels on member pickers.
 
 # v0.1.0 (2026-08-11)
+**contract version: 1**
 
 Initial release.

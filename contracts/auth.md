@@ -1,4 +1,4 @@
-# Authentication Contract (v5)
+# Authentication Contract (v4)
 
 ## Overview
 
